@@ -1,12 +1,12 @@
 # Voice-over cut of «جديدنا!»: the Hamsa recording (audio/vo/hamsa.wav, kept out of the repo) is split into its 14 lines
-# (word timestamps from faster-whisper, refined to the quietest point), each line is made livelier (faster, a touch higher,
-# long pauses tightened, presence + air EQ, compression) and placed on its moment in the picture; the crowd/applause
+# (word timestamps from faster-whisper, refined to the quietest point), each line stays natural (only lines that don't fit
+# their moment are sped up, max 12%; long pauses tightened; light clarity EQ, gentle compression) and placed on its moment in the picture; the crowd/applause
 # effects (public/audio.wav) duck under the voice and come back between lines.
 # usage: /root/.studio/bin/python audio/vo_mix.py   → public/audio-vo.wav
 import json, os, subprocess, tempfile
 import numpy as np, soundfile as sf, pyloudnorm as pyln, librosa
-from pedalboard import Pedalboard, Compressor, HighpassFilter, HighShelfFilter, PeakFilter, Reverb
-from scipy.signal import resample_poly, butter, sosfilt
+from pedalboard import Pedalboard, Compressor, HighpassFilter, PeakFilter
+from scipy.signal import resample_poly
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SR = 48000
 TM = json.load(open(os.path.join(HERE, '../src/timing.json'))); B, DROP, TOTAL = TM['beat'], TM['drop'], TM['duration']
@@ -40,23 +40,20 @@ TARGET = [.1, b(-2) + .02, DROP - .04, b(4) - .12, b(8) + .45, b(12.5) - .15, b(
 def energize(x, tempo):
     with tempfile.TemporaryDirectory() as d:
         i, o = os.path.join(d, 'i.wav'), os.path.join(d, 'o.wav'); sf.write(i, x, vsr)
-        subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-i', i, '-af', f'rubberband=tempo={tempo:.3f}:pitch=1.03:formant=preserved:transients=crisp',
+        subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-i', i, '-af', f'rubberband=tempo={tempo:.3f}:transients=mixed:window=short:pitchq=quality:formant=preserved',
                         '-ar', str(SR), '-ac', '1', o], check=True)
         return sf.read(o, dtype='float32')[0]
 placed, prev_end = [], 0.0
 for i, x in enumerate(lines):
     slot = (TARGET[i + 1] if i + 1 < len(TARGET) else TOTAL - .4) - TARGET[i] - .1
-    tempo = min(1.25, max(1.1, (len(x) / vsr) / slot))
-    y = energize(x, tempo); start = max(TARGET[i], prev_end + .08); prev_end = start + len(y) / SR
+    tempo = min(1.12, max(1.0, (len(x) / vsr) / slot))
+    y = energize(x, tempo) if tempo > 1.005 else librosa.resample(x, orig_sr=vsr, target_sr=SR, res_type='soxr_vhq').astype(np.float32); start = max(TARGET[i], prev_end + .08); prev_end = start + len(y) / SR
     placed.append((start, y)); print('line %2d  %-8s at %6.2f  len %.2fs  tempo %.2f%s' % (i + 1, STARTS[i], start, len(y) / SR, tempo, '  (late %.2fs)' % (start - TARGET[i]) if start > TARGET[i] + .01 else ''))
 
 n = int(SR * TOTAL); voice = np.zeros(n, np.float32)
 for s, y in placed: a = int(SR * s); voice[a:a + len(y)] += y[:n - a]
-# presence + "air": the recording is 16 kHz (nothing above 8 kHz), so a little top end is regenerated from the 3–8 kHz band
-hp = sosfilt(butter(4, 3000, 'hp', fs=SR, output='sos'), voice); air = sosfilt(butter(4, 8000, 'hp', fs=SR, output='sos'), np.tanh(6 * hp)) * .18
-voice = voice + air.astype(np.float32)
-chain = Pedalboard([HighpassFilter(90), PeakFilter(300, -2.5, .9), PeakFilter(3200, 3.5, .8), HighShelfFilter(cutoff_frequency_hz=7000, gain_db=3.0),
-                    Compressor(threshold_db=-22, ratio=4, attack_ms=3, release_ms=80), Reverb(room_size=.12, wet_level=.05, dry_level=1.0, width=.6)])
+# light clarity EQ and gentle compression only (no pitch shift, no reverb, no synthetic air: they smear speech)
+chain = Pedalboard([HighpassFilter(80), PeakFilter(250, -1.5, 1.0), PeakFilter(3000, 2.0, 1.0), Compressor(threshold_db=-20, ratio=2.5, attack_ms=10, release_ms=120)])
 voice = chain(voice[None, :], SR)[0]
 meter = pyln.Meter(SR); voice = pyln.normalize.loudness(voice, meter.integrated_loudness(voice), -16.0)
 voice2 = np.stack([voice, voice], 1)
@@ -65,7 +62,7 @@ bed, bsr = sf.read(os.path.join(HERE, '../public/audio.wav'), dtype='float32'); 
 bed = np.pad(bed, ((0, max(0, n - len(bed))), (0, 0)))[:n]
 # duck the effects under the voice: fast attack, ~300 ms release, up to -9 dB
 env = np.sqrt(np.convolve(voice ** 2, np.ones(int(SR * .03)) / int(SR * .03), 'same')); thr = np.percentile(env[env > 1e-4], 60)
-target = 1 - .65 * np.clip(env / thr, 0, 1); g = np.empty_like(target); cur = 1.0; att, rel = np.exp(-1 / (SR * .03)), np.exp(-1 / (SR * .3))
+target = 1 - .75 * np.clip(env / thr, 0, 1); g = np.empty_like(target); cur = 1.0; att, rel = np.exp(-1 / (SR * .03)), np.exp(-1 / (SR * .3))
 for i, v in enumerate(target): cur = v + (cur - v) * (att if v < cur else rel); g[i] = cur
 mix = bed * g[:, None] * .9 + voice2
 
