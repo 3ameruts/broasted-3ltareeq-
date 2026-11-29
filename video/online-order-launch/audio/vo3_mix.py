@@ -66,11 +66,17 @@ k = (1 - g) / .7                                   # 0..1 how much the voice is 
 DL, DM, BG = float(os.environ.get('DUCK_LOHI', .95)), float(os.environ.get('DUCK_MID', .97)), float(os.environ.get('BED_GAIN', .5))  # chosen by DNSMOS while speaking
 mix = (lo * (1 - DL * k)[:, None] + mid * (1 - DM * k)[:, None] + hi * (1 - DL * k)[:, None]) * BG + np.stack([voice, voice], 1)
 
-c = 10 ** (-4.2 / 20)
-for _ in range(6):
-    mix = pyln.normalize.loudness(mix, meter.integrated_loudness(mix), -14.0); mix = c * np.tanh(mix / c)
-    tp = np.abs(resample_poly(mix, 4, 1, axis=0)).max()
-    if tp <= 10 ** (-3.8 / 20) and abs(meter.integrated_loudness(mix) + 14) < .3: break
+# master: transparent peak limiter (look-ahead, only the rare peaks are turned down; no soft-clip density on the voice)
+from scipy.ndimage import maximum_filter1d
+def limit(x, ceil_db=-2.0):
+    ceil = 10 ** (ceil_db / 20); pk = maximum_filter1d(np.abs(x).max(1), size=int(SR * .004)) * 1.06
+    need = np.minimum(1.0, ceil / (pk + 1e-9)); g = np.empty_like(need); cur = 1.0; rel = np.exp(-1 / (SR * .08))
+    for i in range(len(need)): cur = need[i] if need[i] < cur else need[i] + (cur - need[i]) * rel; g[i] = cur
+    return x * g[:, None]
+for _ in range(4):
+    mix = pyln.normalize.loudness(mix, meter.integrated_loudness(mix), -14.0); mix = limit(mix)
+    if abs(meter.integrated_loudness(mix) + 14) < .3: break
+tp = np.abs(resample_poly(mix, 4, 1, axis=0)).max()
 f = int(SR * .15); mix[-f:] *= np.linspace(1, 0, f)[:, None]  # short: the last word ends close to the end
 out = os.environ.get('VO_OUT') or os.path.join(HERE, '../public/audio-vo.wav'); sf.write(out, mix.astype(np.float32), SR, subtype='PCM_24')
 print('master ->', out, '| LUFS %.1f | true peak %.1f dBTP' % (meter.integrated_loudness(mix), 20 * np.log10(tp)))
