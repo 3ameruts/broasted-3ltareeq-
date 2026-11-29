@@ -9,7 +9,7 @@
     "render": "remotion render src/index.ts Launch out/online-order-launch.mp4",
     "sound:asmr": "bash audio/get_asmr.sh && /root/.studio/bin/python audio/mix_asmr.py",
     "asmr": "ffmpeg -y -i out/online-order-launch.mp4 -i public/audio-asmr.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart -shortest out/online-order-launch-asmr.mp4",
-    "vo": "/root/.studio/bin/python audio/vo_clean.py audio/vo/ptt48.wav audio/vo/ptt_clean.wav && VOFX=1 /root/.studio/bin/python audio/mix.py && /root/.studio/bin/python audio/vo2_mix.py && ffmpeg -y -i out/online-order-launch.mp4 -i public/audio-vo.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest out/online-order-launch-vo.mp4"
+    "vo": "/root/.studio/bin/python audio/vo_clean.py audio/vo/ptt2_48.wav audio/vo/ptt2_clean.wav && VOFX=1 /root/.studio/bin/python audio/mix.py && /root/.studio/bin/python audio/vo3_mix.py && ffmpeg -y -i out/online-order-launch.mp4 -i public/audio-vo.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest out/online-order-launch-vo.mp4"
   },
   "dependencies": {
     "@fontsource/cairo": "^5.3.0",
