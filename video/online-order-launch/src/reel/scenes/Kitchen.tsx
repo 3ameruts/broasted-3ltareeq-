@@ -30,7 +30,7 @@ export const Kitchen: React.FC = () => {
       </AbsoluteFill>
       <AbsoluteFill style={{ background: 'radial-gradient(120% 80% at 50% 45%, transparent 50%, rgba(40,10,0,.55) 100%), linear-gradient(180deg, rgba(0,0,0,.35), transparent 22%, transparent 78%, rgba(0,0,0,.35))', mixBlendMode: 'multiply' }} />
       <AbsoluteFill style={{ background: '#fff', opacity: Math.max(0, 1 - local / .08) * (i > 0 ? .55 : 0) }} />
-      <div style={{ position: 'absolute', top: 262, width: '100%', display: 'flex', justifyContent: 'center', opacity: ramp(t, .05, .3) * (1 - ramp(t, 3.07, 3.27)) }}>
+      <div style={{ position: 'absolute', top: 262, width: '100%', display: 'flex', justifyContent: 'center', opacity: ramp(t, .05, .3) * (1 - ramp(t, 4.16, 4.36)) }}>
         <Pill dark style={{ font: `800 46px ${F.head}` }}><Flame size={42} color="#fcb712" /> بلّشنا نجهّز طلبك فريش</Pill>
       </div>
     </AbsoluteFill>

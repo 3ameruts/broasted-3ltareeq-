@@ -54,9 +54,9 @@ GAIN = dict(impact=.8, deep=.65, whoosh=.42, swoosh=.36, whip=.42, reveal=.3, po
             hit=.42, crunch=.85, fry=.32, box=.55, transmit=.45, cheer=.4, jump=.2, sparkle=.25, cart=.4, murmur=.32, rclap=.55, crowdwin=.6, ovation=.6,
             clapfast=.5, clap=.5, reporters=.42, shutter=.5, chop=.55, paperslide=.45, paperflick=.5, confettifall=.38, laugh=.4, kiss=.45, buzz=.6, bed=.16)
 
-AT = dict(transmit=b(41), branch=b(44), kitchen=b(50), hero=b(56), end=b(60)); LEN = 2 * B
-SP = dict(transmit=3 / (b(44) - b(41)), branch=4.36 / (b(50) - b(44)))
-SENT = b(39) + .05
+AT = dict(transmit=b(43), branch=b(46), kitchen=b(52), hero=b(60), end=b(65)); LEN = 2 * B
+SP = dict(transmit=3 / (b(46) - b(43)), branch=4.36 / (b(52) - b(46)))
+SENT = b(41) + .05
 REEL = json.load(open(os.path.join(HERE, '../../online-order-reel/audio/cues.json')))
 SWAP = {'notify': 'buzz', 'uiok': 'hardpop', 'chime': 'pop', 'logo': None, 'hit': 'hit', 'fry': None, 'box': None}
 def from_reel(a, z, at, speed=1.0, until=99):  # the original reel's cues, moved/sped up, with every tonal effect swapped for foley
@@ -70,7 +70,7 @@ def from_reel(a, z, at, speed=1.0, until=99):  # the original reel's cues, moved
 claps, x, gap = [], b(-2) + .1, .3
 while x < b(0) - .06: claps.append(('clap', x)); x += gap; gap = max(.045, gap * .8)
 
-STEPS = [b(18), b(22), b(25), b(30), b(33), b(36)]
+STEPS = [b(20), b(24), b(27), b(32), b(35), b(38)]
 CUES = [
     # teaser: the crowd murmurs, words pop, «جاهزين؟», the mascot peeks, the claps speed up
     ('murmur', 0), ('bed', 0), ('pop', .04), ('pop', b(-4)), ('pop', b(-3)), ('hardpop', b(-2)), ('bubbles', b(-2) + .25), ('jump', b(-1) - .05), *claps, ('clapfast', b(-1) + .1),
@@ -81,27 +81,27 @@ CUES = [
     ('impact', b(4)), ('whoosh', b(4)), ('sillypop', b(4) + .1), ('hardpop', b(4.5)), ('confettifall', b(4.5) + .1), ('shutter', b(4.5)),
     # cream studio: logo slam + ring, meals burst, «وجبتك المفضلة… صارت أقرب!», the phone flies up, the 3 chips (cash = paper money)
     ('swoosh', b(8) - .05), ('impact', b(8) + .05), ('deep', b(8) + .05), ('bubbles', b(8) + .35), ('whoosh', b(10)), ('pop', b(10) + .2), ('hardpop', b(11)), ('clap', b(11) + .02),
-    ('whoosh', b(12)), ('pop', b(12.5)), ('pop', b(13.5)), ('pop', b(14.5)), ('paperflick', b(14.5) + .05), ('swoosh', b(18)),
+    ('whoosh', b(12)), ('pop', b(13.5)), ('pop', b(15.5)), ('pop', b(17.75)), ('paperflick', b(17.75) + .05), ('swoosh', b(20)),
     # the order: each step is a paper sticker (slap on, peel off), a tap per press, a pop per sheet; the mascot's bubbles and giggle
-    ('scroll', b(18.6)), *[('paperflick', a) for a in STEPS], *[('longpop', a + .02) for a in STEPS], *[('paperslide', a - .06) for a in STEPS[1:]], ('paperslide', SENT - .06),
-    *[('tap', a) for a in [b(22), b(25), b(30), b(31.5), b(33), b(36), b(39) - .1]],
-    *[('bubbles', a) for a in [b(19), b(26), b(33.6), b(37)]], ('laugh', b(26) + .3), *[('jump', a - .05) for a in [b(18.3), b(25.5), b(28), b(30), b(33), b(36.6)]],
-    ('pop', b(22) + .1), ('swoosh', b(23.5) + .1), ('pop', b(25) + .25), *[('pop' if i % 2 else 'hardpop', b(26) + i * .136) for i in range(8)], ('hit', b(28)), ('clap', b(28) + .02),
-    ('cart', b(30) + .1), ('pop', b(31.5) + .1), ('pop', b(33) + .1), ('pop', b(36) + .1),
-    ('buzz', b(36.6)), ('pop', b(36.6) + .05), *[('tap', b(37.4) + i * .08) for i in range(6)], ('hardpop', b(38)),
+    ('scroll', b(20.6)), *[('paperflick', a) for a in STEPS], *[('longpop', a + .02) for a in STEPS], *[('paperslide', a - .06) for a in STEPS[1:]], ('paperslide', SENT - .06),
+    *[('tap', a) for a in [b(24), b(27), b(32), b(33.5), b(35), b(38), b(41) - .1]],
+    *[('bubbles', a) for a in [b(21), b(28), b(35.6), b(39)]], ('laugh', b(28) + .3), *[('jump', a - .05) for a in [b(20.3), b(27.5), b(30), b(32), b(35), b(38.6)]],
+    ('pop', b(24) + .1), ('swoosh', b(25.5) + .1), ('pop', b(27) + .25), *[('pop' if i % 2 else 'hardpop', b(28) + i * .136) for i in range(8)], ('hit', b(30)), ('clap', b(30) + .02),
+    ('cart', b(32) + .1), ('pop', b(33.5) + .1), ('pop', b(35) + .1), ('pop', b(38) + .1),
+    ('buzz', b(38.6)), ('pop', b(38.6) + .05), *[('tap', b(39.4) + i * .08) for i in range(6)], ('hardpop', b(40)),
     # sent: the celebration — cheers, fast claps, paper confetti
-    ('whoosh', SENT), ('cheer', SENT + .05), ('clapfast', SENT + .1), ('confettifall', SENT + .1), ('sillypop', SENT), ('jump', b(39.2) - .05), ('jump', b(39.7) - .05),
+    ('whoosh', SENT), ('cheer', SENT + .05), ('clapfast', SENT + .1), ('confettifall', SENT + .1), ('sillypop', SENT), ('jump', b(41.2) - .05), ('jump', b(41.7) - .05),
     # the original reel's hand-off to the branch and the branch (sped up like the picture)
     *from_reel(12.5, 15.5, AT['transmit'], SP['transmit']), *from_reel(15.5, 19.5, AT['branch'], SP['branch']),
     # kitchen: chopping, the sizzle, a crunch, whips on the cuts
     ('fry', AT['kitchen']), ('chop', AT['kitchen'] + .02), ('hit', AT['kitchen']), ('crunch', AT['kitchen'] + .2),
-    *[('whip', AT['kitchen'] + i * LEN) for i in (1, 2)], *[('hit', AT['kitchen'] + i * LEN) for i in (1, 2)], ('box', AT['kitchen'] + 2 * LEN + .35),
+    *[('whip', AT['kitchen'] + i * LEN) for i in (1, 2)], *[('hit', AT['kitchen'] + i * LEN) for i in (1, 2)], ('hit', AT['kitchen'] + 3 * LEN), ('box', AT['kitchen'] + 2 * LEN + .35),
     # hero shot (the reel's, up to the cut)
-    *from_reel(23.5, 28, AT['hero'], 1, until=b(60) - b(56)),
+    *from_reel(23.5, 28, AT['hero'], 1, until=b(65) - b(60)),
     # final card: the ovation, camera flashes, paper confetti; cash = paper money; branches pop; the mascot blows a kiss
     ('impact', AT['end']), ('ovation', AT['end'] + .05), ('confettifall', AT['end'] + .1), ('shutter', AT['end'] + .1), ('shutter', AT['end'] + .32),
-    ('hardpop', AT['end'] + .55), ('pop', b(60.5)), ('pop', b(61.5)), ('paperflick', b(62.5)), ('pop', b(62.5)), ('bubbles', b(62.5)), ('kiss', b(62.6)),
-    ('pop', b(63.5)), *[('longpop', b(n)) for n in (64, 64.5, 65)], ('jump', b(63) - .05), ('clap', b(65) + .35), ('clap', b(65) + .6),
+    ('hardpop', AT['end'] + .55), ('pop', b(65.5)), ('pop', b(66.5)), ('paperflick', b(67.5)), ('pop', b(67.5)), ('bubbles', b(67.5)), ('kiss', b(67.6)),
+    ('pop', b(68.5)), *[('longpop', b(n)) for n in (64, 64.5, 65)], ('jump', b(68) - .05), ('clap', b(70) + .35), ('clap', b(70) + .6),
 ]
 # VOFX=1: the effects as a bed for a voice-over: the chatter almost off, crowds and applause lower, the mascot's laugh and
 # kiss (which would talk over the voice) removed; written to public/audio-fx-vo.wav

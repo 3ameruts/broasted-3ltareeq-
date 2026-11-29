@@ -20,18 +20,18 @@ LINES = [
     ((3.33, 4.28), b(2) - .1,         'من بروستد عالطريق'),
     ((4.74, 6.18), b(4),              'صار بإمكانك تطلب أونلاين'),
     ((6.46, 8.90), b(8) + .2,         'ووجبتك المفضلة صارت أقرب من أي وقت'),
-    ((9.35, 10.18), b(12.5) - .1,     'توصيل لباب البيت،'),
-    ((10.38, 11.42), NEXT,            'أو استلام من الفرع،'),
-    ((11.63, 12.75), NEXT,            'وكاش أو كليك'),
-    ((13.40, 15.54), b(18) + .1,      'تصفّح المنيو، واختار وجبتك'),
-    ((15.99, 18.63), b(25) + .02,     'حار، عادي، أو قسّمها على كيفك'),
-    ((19.21, 23.13), b(30) + .02,     'ضيفها للسلة، اسمك وعنوانك، وأكّد طلبك بثواني'),
-    ((23.71, 26.43), b(39) + .05,     'انبعت الطلب... ووصل للفرع فوراً'),
-    ((27.29, 29.97), b(44) + 1.3,     'تم تأكيد طلبك، وبتتابعه لحظة بلحظة'),
-    ((30.41, 32.69), b(50) + .1,      'وإحنا منجهزلك ياه أكيد فريش'),
-    ((33.05, 35.31), b(56) + .2,      'اطلب أونلاين واستمتع بوجبتك'),
-    ((35.65, 36.69), b(60) + .05,     'بروستد عالطريق'),
-    ((37.00, 38.44), NEXT,            'اطلب أونلاين هلأ'),
+    ((9.35, 10.18), b(13.5) - .05,    'توصيل لباب البيت،'),         # the chips now appear with these words
+    ((10.38, 11.42), b(15.5) - .05,   'أو استلام من الفرع،'),
+    ((11.63, 12.75), b(17.75) - .05,  'وكاش أو كليك'),
+    ((13.40, 15.54), b(20) + .1,      'تصفّح المنيو، واختار وجبتك'),
+    ((15.99, 18.63), b(27) + .02,     'حار، عادي، أو قسّمها على كيفك'),
+    ((19.21, 23.13), b(32) + .02,     'ضيفها للسلة، اسمك وعنوانك، وأكّد طلبك بثواني'),
+    ((23.71, 26.43), b(41) + .05,     'انبعت الطلب... ووصل للفرع فوراً'),
+    ((27.29, 29.97), b(46) + 1.3,     'تم تأكيد طلبك، وبتتابعه لحظة بلحظة'),
+    ((30.41, 32.69), b(52) + .1,      'وإحنا منجهزلك ياه أكيد فريش'),
+    ((33.05, 35.31), b(60) + .2,      'اطلب أونلاين واستمتع بوجبتك'),
+    ((35.65, 36.69), b(65) + .05,     'بروستد عالطريق'),
+    ((37.00, 38.44), b(65.5) + .5,    'اطلب أونلاين هلأ'),
 ]
 import librosa
 # editing: one cut point between every two phrases (the quietest moment between them), so no audio is ever used twice;
@@ -51,7 +51,7 @@ for k, ((a, z), at, text) in enumerate(LINES):
     x = clip(k); start = prev + .02 if at == NEXT else max(at, prev + .06); prev = start + len(x) / SR
     i = int(SR * start); voice[i:i + len(x)] += x[:n - i]
     print('%-34s at %6.2f – %6.2f%s' % (text, start, prev, '  (late %.2fs)' % (start - at) if at != NEXT and start > at + .01 else ''))
-meter = pyln.Meter(SR); voice = pyln.normalize.loudness(voice, meter.integrated_loudness(voice), -15.0)
+meter = pyln.Meter(SR); voice = pyln.normalize.loudness(voice, meter.integrated_loudness(voice), float(os.environ.get('VOICE_LUFS', -13.0)))
 
 bed, bsr = sf.read(os.path.join(HERE, '../public/audio-fx-vo.wav'), dtype='float32'); assert bsr == SR
 bed = np.pad(bed, ((0, max(0, n - len(bed))), (0, 0)))[:n]
@@ -59,7 +59,12 @@ bed = np.pad(bed, ((0, max(0, n - len(bed))), (0, 0)))[:n]
 w = int(SR * .03); env = np.sqrt(np.convolve(voice ** 2, np.ones(w) / w, 'same')); thr = np.percentile(env[env > 1e-4], 50)
 target = 1 - .7 * np.clip(env / thr, 0, 1); g = np.empty_like(target); cur = 1.0; att, rel = np.exp(-1 / (SR * .025)), np.exp(-1 / (SR * .35))
 for i, v in enumerate(target): cur = v + (cur - v) * (att if v < cur else rel); g[i] = cur
-mix = bed * g[:, None] * .85 + np.stack([voice, voice], 1)
+# spectral ducking: the effects give way most in the voice's band (250 Hz–5 kHz) and only a little below/above it
+from scipy.signal import butter, sosfiltfilt
+lo = sosfiltfilt(butter(4, 250, 'lp', fs=SR, output='sos'), bed, axis=0); hi = sosfiltfilt(butter(4, 5000, 'hp', fs=SR, output='sos'), bed, axis=0); mid = bed - lo - hi
+k = (1 - g) / .7                                   # 0..1 how much the voice is speaking
+DL, DM, BG = float(os.environ.get('DUCK_LOHI', .95)), float(os.environ.get('DUCK_MID', .97)), float(os.environ.get('BED_GAIN', .5))  # chosen by DNSMOS while speaking
+mix = (lo * (1 - DL * k)[:, None] + mid * (1 - DM * k)[:, None] + hi * (1 - DL * k)[:, None]) * BG + np.stack([voice, voice], 1)
 
 c = 10 ** (-4.2 / 20)
 for _ in range(6):
@@ -67,5 +72,5 @@ for _ in range(6):
     tp = np.abs(resample_poly(mix, 4, 1, axis=0)).max()
     if tp <= 10 ** (-3.8 / 20) and abs(meter.integrated_loudness(mix) + 14) < .3: break
 f = int(SR * .15); mix[-f:] *= np.linspace(1, 0, f)[:, None]  # short: the last word ends close to the end
-out = os.path.join(HERE, '../public/audio-vo.wav'); sf.write(out, mix.astype(np.float32), SR, subtype='PCM_24')
+out = os.environ.get('VO_OUT') or os.path.join(HERE, '../public/audio-vo.wav'); sf.write(out, mix.astype(np.float32), SR, subtype='PCM_24')
 print('master ->', out, '| LUFS %.1f | true peak %.1f dBTP' % (meter.integrated_loudness(mix), 20 * np.log10(tp)))
