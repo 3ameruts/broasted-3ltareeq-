@@ -34,19 +34,21 @@ LINES = [
     ((37.00, 38.44), NEXT,            'اطلب أونلاين هلأ'),
 ]
 import librosa
-def clip(a, z):
-    x = vo[int(SR * max(0, a - .05)):int(SR * (z + .08))].copy()
-    # tighten: pauses inside a phrase longer than 0.14 s are shortened to 0.14 s (the words themselves are untouched)
-    iv = librosa.effects.split(x, top_db=35, frame_length=1024, hop_length=256); parts = []
-    for j, (p0, p1) in enumerate(iv):
-        parts.append(x[max(0, p0 - int(SR * .03)):min(len(x), p1 + int(SR * .05))])
-        if j < len(iv) - 1: parts.append(np.zeros(max(0, int(min(.14 * SR, iv[j + 1][0] - p1)) - int(SR * .08)), np.float32))
-    x = np.concatenate(parts)
-    f = int(SR * .012); x[:f] *= np.linspace(0, 1, f); x[-f * 4:] *= np.linspace(1, 0, f * 4); return x
+# editing: one cut point between every two phrases (the quietest moment between them), so no audio is ever used twice;
+# each clip keeps its natural pauses, gets 120 ms of lead-in and 220 ms of tail (in silence), and 8 ms fades at the cuts
+w20 = int(SR * .02); ENV = np.sqrt(np.convolve(vo ** 2, np.ones(w20) / w20, 'same'))
+def quietest(a, z): a, z = int(SR * a), int(SR * z); return (a + int(np.argmin(ENV[a:z]))) / SR if z > a else a / SR
+spans = [l[0] for l in LINES]
+cuts = [0.0] + [quietest(spans[k][1] - .02, spans[k + 1][0] + .02) if spans[k + 1][0] - spans[k][1] > .04 else spans[k][1] for k in range(len(spans) - 1)] + [len(vo) / SR]
+def clip(k):
+    a, z = int(SR * cuts[k]), int(SR * cuts[k + 1]); x = vo[a:z].copy()
+    iv = librosa.effects.split(x, top_db=40, frame_length=1024, hop_length=256)
+    if len(iv): x = x[max(0, iv[0][0] - int(SR * .12)):min(len(x), iv[-1][1] + int(SR * .22))]
+    f = int(SR * .008); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); return x
 
 n = int(SR * TOTAL); voice = np.zeros(n, np.float32); prev = 0.0
-for (a, z), at, text in LINES:
-    x = clip(a, z); start = prev + .02 if at == NEXT else max(at, prev + .06); prev = start + len(x) / SR
+for k, ((a, z), at, text) in enumerate(LINES):
+    x = clip(k); start = prev + .02 if at == NEXT else max(at, prev + .06); prev = start + len(x) / SR
     i = int(SR * start); voice[i:i + len(x)] += x[:n - i]
     print('%-34s at %6.2f – %6.2f%s' % (text, start, prev, '  (late %.2fs)' % (start - at) if at != NEXT and start > at + .01 else ''))
 meter = pyln.Meter(SR); voice = pyln.normalize.loudness(voice, meter.integrated_loudness(voice), -15.0)
@@ -64,6 +66,6 @@ for _ in range(6):
     mix = pyln.normalize.loudness(mix, meter.integrated_loudness(mix), -14.0); mix = c * np.tanh(mix / c)
     tp = np.abs(resample_poly(mix, 4, 1, axis=0)).max()
     if tp <= 10 ** (-3.8 / 20) and abs(meter.integrated_loudness(mix) + 14) < .3: break
-f = int(SR * .5); mix[-f:] *= np.linspace(1, 0, f)[:, None]
+f = int(SR * .15); mix[-f:] *= np.linspace(1, 0, f)[:, None]  # short: the last word ends close to the end
 out = os.path.join(HERE, '../public/audio-vo.wav'); sf.write(out, mix.astype(np.float32), SR, subtype='PCM_24')
 print('master ->', out, '| LUFS %.1f | true peak %.1f dBTP' % (meter.integrated_loudness(mix), 20 * np.log10(tp)))
