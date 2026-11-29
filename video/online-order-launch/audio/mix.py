@@ -98,10 +98,12 @@ CUES = [
     *[('whip', AT['kitchen'] + i * LEN) for i in (1, 2)], *[('hit', AT['kitchen'] + i * LEN) for i in (1, 2)], ('hit', AT['kitchen'] + 3 * LEN), ('box', AT['kitchen'] + 2 * LEN + .35),
     # hero shot (the reel's, up to the cut)
     *from_reel(23.5, 28, AT['hero'], 1, until=b(65) - b(60)),
-    # final card: the ovation, camera flashes, paper confetti; cash = paper money; branches pop; the mascot blows a kiss
+    # final card: the ovation, camera flashes, paper confetti; «اطلب مباشرة منّا» = paper money; branches pop one by one;
+    # «استنّونا بمفاجآت!» is slapped on like a sticker with a cheer and a last shower of paper confetti
     ('impact', AT['end']), ('ovation', AT['end'] + .05), ('confettifall', AT['end'] + .1), ('shutter', AT['end'] + .1), ('shutter', AT['end'] + .32),
-    ('hardpop', AT['end'] + .55), ('pop', b(65.5)), ('pop', b(66.5)), ('paperflick', b(67.5)), ('pop', b(67.5)), ('bubbles', b(67.5)), ('kiss', b(67.6)),
-    ('pop', b(68.5)), *[('longpop', b(n)) for n in (64, 64.5, 65)], ('jump', b(68) - .05), ('clap', b(70) + .35), ('clap', b(70) + .6),
+    ('hardpop', AT['end'] + .55), ('pop', b(65.5)), ('pop', b(66.5)), ('paperflick', b(67.5)), ('hardpop', b(67.5) + .02), ('bubbles', b(67.5) + .1), ('kiss', b(67.6)),
+    ('pop', b(68)), ('pop', b(68.5)), *[('longpop', b(n)) for n in (69, 69.5, 70)], ('jump', b(68) - .05),
+    ('paperflick', b(71)), ('sillypop', b(71) + .02), ('cheer', b(71) + .08), ('confettifall', b(71) + .1), ('jump', b(71.2) - .05), ('clap', b(71) + .45), ('clap', b(71) + .7), ('clapfast', b(71.6)),
 ]
 # VOFX=1: the effects as a bed for a voice-over: the chatter almost off, crowds and applause lower, the mascot's laugh and
 # kiss (which would talk over the voice) removed; written to public/audio-fx-vo.wav
