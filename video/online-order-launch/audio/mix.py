@@ -103,6 +103,12 @@ CUES = [
     ('hardpop', AT['end'] + .55), ('pop', b(60.5)), ('pop', b(61.5)), ('paperflick', b(62.5)), ('pop', b(62.5)), ('bubbles', b(62.5)), ('kiss', b(62.6)),
     ('pop', b(63.5)), *[('longpop', b(n)) for n in (64, 64.5, 65)], ('jump', b(63) - .05), ('clap', b(65) + .35), ('clap', b(65) + .6),
 ]
+# VOFX=1: the effects as a bed for a voice-over: the chatter almost off, crowds and applause lower, the mascot's laugh and
+# kiss (which would talk over the voice) removed; written to public/audio-fx-vo.wav
+VOFX = os.environ.get('VOFX') == '1'
+if VOFX:
+    GAIN.update(bed=.03, murmur=.12, crowdwin=.4, rclap=.32, ovation=.4, reporters=.22, cheer=.26, bubbles=.25, jump=.12, clapfast=.35, confettifall=.28)
+    CUES = [c for c in CUES if c[0] not in ('laugh', 'kiss')]
 n = int(SR * TOTAL); mix = np.zeros((n + SR * 8, 2), np.float32)
 for name, at in CUES:
     x = S[name] * GAIN[name]
@@ -116,7 +122,7 @@ meter = pyln.Meter(SR)
 mix = pyln.normalize.loudness(mix, meter.integrated_loudness(mix), -15.0)
 mix = mix / max(1.0, np.abs(mix).max() / .98)
 os.makedirs(os.path.join(HERE, 'out'), exist_ok=True); pre = os.path.join(HERE, 'out', 'premaster.wav'); sf.write(pre, mix, SR, subtype='FLOAT')
-out = os.path.join(HERE, '../public/audio.wav')
+out = os.path.join(HERE, '../public/audio-fx-vo.wav' if VOFX else '../public/audio.wav')
 subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-i', pre, '-af', 'loudnorm=I=-14:TP=-2.5:LRA=9,afade=t=out:st=%.2f:d=0.6' % (TOTAL - .6),
                 '-ar', str(SR), '-c:a', 'pcm_s24le', out], check=True)
 print('master ->', out)

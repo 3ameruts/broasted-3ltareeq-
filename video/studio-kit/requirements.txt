@@ -14,3 +14,4 @@ faster-whisper
 piper-tts
 scenedetect
 imageio-ffmpeg
+nara-wpe
