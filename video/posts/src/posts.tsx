@@ -240,7 +240,7 @@ export const P07: React.FC = () => (
     <Box y={380} size={72} r={-2}>إحنا لسّا صاحيين!</Box>
     <Skyline />
     <div style={{ position: 'absolute', left: 190, top: 560, width: 700, height: 560, borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(250,182,76,.55), transparent)', zIndex: 4 }} />
-    <Pic src="food/cut-zinger.webp" x={175} y={560} w={730} r={-4} z={10} />
+    <Pic src="food/cut-zinger.webp" x={185} y={570} w={710} r={-3} z={10} />
     <Line y={1110} size={56} z={20}>الجوع ما بيعرف ساعة.. وإحنا كمان</Line>
     <Pill y={1250} dark />
   </Stage>
