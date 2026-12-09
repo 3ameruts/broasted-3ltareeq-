@@ -33,8 +33,10 @@ def build(style, M=40, Q=2):
         d2.rounded_rectangle([x + M, y + M, x + 6 * M, y + 6 * M], radius=M * er * 1.4, fill='white', corners=corners)
         d2.rounded_rectangle([x + 2 * M, y + 2 * M, x + 5 * M, y + 5 * M], radius=M * er, fill=TOP, corners=corners)
     # round badge with the drumstick
-    d2.ellipse([cx - R, cy - R, cx + R, cy + R], fill='white', outline=MUST, width=int(M * .3))
-    ic = Image.open(sys.argv[2]).convert('RGBA'); h = int(R * 1.55); w = int(ic.width * h / ic.height)
+    d2.ellipse([cx - R, cy - R, cx + R, cy + R], fill='white', outline=MUST, width=int(M * .38))
+    r2 = R - M * .62
+    d2.ellipse([cx - r2, cy - r2, cx + r2, cy + r2], outline=TOP, width=int(M * .1))
+    ic = Image.open(sys.argv[2]).convert('RGBA'); h = int(R * 1.62); w = int(ic.width * h / ic.height)
     ic = ic.resize((w, h), Image.LANCZOS); img.paste(ic, (int(cx - w / 2), int(cy - h / 2)), ic)
     return img
 
@@ -48,12 +50,5 @@ def score(img):
     return ok
 
 if __name__ == '__main__':
-    best = None
-    for logo in (0.16, 0.2):
-        for dot in (0.8, 0.9, 1.0):
-            for eye in (0.6, 0.9, 1.2):
-                st = dict(logo=logo, dot=dot, eye=eye); sc = score(build(st)); print(st, sc, flush=True)
-                key = (sc, eye, -abs(dot - 0.85), logo)
-                if best is None or key > best[0]: best = (key, st)
-    print('best', best)
-    build(best[1]).save(sys.argv[1])
+    # chosen after a sweep: bigger badge (0.28) still decodes at every tested size
+    img = build(dict(logo=0.28, dot=1.0, eye=0.6)); print('score', score(img), '/ 16'); img.save(sys.argv[1])
