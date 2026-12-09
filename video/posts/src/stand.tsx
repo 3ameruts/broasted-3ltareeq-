@@ -105,7 +105,7 @@ export const Stand2: React.FC = () => {
             {[0, 1, 2, 3, 4].map(i => <Star key={i} s={36} />)}
           </div>
           <div style={{ position: 'absolute', left: (FW - BZ * 2 - qr) / 2, top: 112, width: qr, height: qr, borderRadius: 14, boxShadow: '0 0 0 3px #f0e6dc', padding: 6, boxSizing: 'border-box' }}>
-            <Img src={img('brand/review-qr.png')} style={{ width: '100%', height: '100%' }} /></div>
+            <Img src={img('brand/review-qr2.png')} style={{ width: '100%', height: '100%' }} /></div>
           <div style={{ position: 'absolute', bottom: 22, left: 0, width: '100%', textAlign: 'center', color: C.red, fontWeight: 900, fontSize: 22 }}>امسح الكود بالكاميرا</div>
         </div>
       </div>
