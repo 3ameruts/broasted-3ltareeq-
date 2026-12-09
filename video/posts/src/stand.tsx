@@ -28,38 +28,53 @@ const StepChip: React.FC<{ n: number; t: string }> = ({ n, t }) => (
     <div style={{ color: '#fff', fontFamily: F.head, fontWeight: 900, fontSize: 21, whiteSpace: 'nowrap' }}>{t}</div>
   </div>
 );
+const BigStar: React.FC<{ x: number; y: number; s: number; r: number; op: number }> = ({ x, y, s, r, op }) => (
+  <svg viewBox="0 0 24 24" width={s} height={s} style={{ position: 'absolute', left: x, top: y, transform: `rotate(${r}deg)`, opacity: op }}>
+    <path d="M12 1.8l3.1 6.4 7 1-5.1 4.9 1.2 7-6.2-3.3-6.2 3.3 1.2-7L1.9 9.2l7-1z" fill="none" stroke={C.mustard} strokeWidth="1" strokeLinejoin="round" />
+  </svg>
+);
+const TapTarget: React.FC<{ cx: number; cy: number }> = ({ cx, cy }) => (
+  <>
+    {[110, 86, 62].map((r, i) => <div key={r} style={{ position: 'absolute', left: cx - r, top: cy - r, width: r * 2, height: r * 2, borderRadius: r, zIndex: 12,
+      border: i === 2 ? 'none' : `4px ${i === 0 ? 'dashed' : 'solid'} ${C.red}`, opacity: i === 0 ? 0.45 : 0.8, background: i === 2 ? C.red : 'transparent' }} />)}
+    <div style={{ position: 'absolute', left: cx - 40, top: cy - 40, width: 80, height: 80, zIndex: 13 }}>
+      <svg viewBox="0 0 64 64" width={80} height={80}>
+        <rect x="22" y="12" width="20" height="36" rx="4" fill="none" stroke="#fff" strokeWidth="4" />
+        <circle cx="32" cy="42" r="2.4" fill="#fff" />
+        <g fill="none" stroke={C.mustard} strokeWidth="4" strokeLinecap="round"><path d="M14 22 q -6 8 0 16" /><path d="M50 22 q 6 8 0 16" /><path d="M7 18 q -8 12 0 24" /><path d="M57 18 q 8 12 0 24" /></g>
+      </svg>
+    </div>
+  </>
+);
 export const Stand: React.FC = () => {
-  const Q = 280, QX = (SW2 - Q) / 2, QY = 412;
+  const PX = 44, PY = 352, PW2 = SW2 - PX * 2, PH2 = 330;
+  const qrS = 214, qrX = PX + 34, qrY = PY + 38;
+  const tapX = PX + PW2 - 34 - 110, tapY = qrY + qrS / 2;
   return (
     <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', fontFamily: F.head,
-      background: `radial-gradient(ellipse 90% 70% at 50% 45%, ${C.redHi} 0%, ${C.red} 55%, ${C.redLo} 100%)` }}>
+      background: `radial-gradient(ellipse 90% 65% at 50% 40%, ${C.redHi} 0%, ${C.red} 55%, ${C.redLo} 100%)` }}>
       <AbsoluteFill style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.06) 1.4px, transparent 1.6px)', backgroundSize: '20px 20px' }} />
-      {/* a soft road curve, like the one in the logo, behind the bottom */}
-      <svg width={SW2} height={SH2} style={{ position: 'absolute', left: 0, top: 0 }}>
-        <path d={`M-40 ${SH2 + 25} C 160 ${SH2 - 70}, 480 ${SH2 + 30}, ${SW2 + 40} ${SH2 - 50}`} fill="none" stroke="rgba(0,0,0,.18)" strokeWidth="70" strokeLinecap="round" />
-        <path d={`M-40 ${SH2 + 25} C 160 ${SH2 - 70}, 480 ${SH2 + 30}, ${SW2 + 40} ${SH2 - 50}`} fill="none" stroke={C.mustard} strokeWidth="4" strokeDasharray="18 16" opacity=".7" />
-      </svg>
-      <Logo y={46} w={240} x={(SW2 - 240) / 2} />
-      <div style={{ position: 'absolute', top: 196, left: 0, width: SW2, display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 6, zIndex: 20 }}>
-        <Star s={38} r={-14} /><Star s={46} r={-7} /><Star s={56} /><Star s={46} r={7} /><Star s={38} r={14} />
+      <BigStar x={-90} y={120} s={300} r={-18} op={0.22} /><BigStar x={470} y={-60} s={260} r={14} op={0.18} /><BigStar x={430} y={700} s={320} r={8} op={0.16} />
+      <Logo y={40} w={210} x={(SW2 - 210) / 2} />
+      <Line y={186} size={70} font={F.fun} w={SW2}>عجبك الأكل؟</Line>
+      <Box y={276} size={40} r={-2} w={SW2}>قيّمنا ع جوجل</Box>
+      {/* the ticket panel: QR on one side, NFC tap zone on the other */}
+      <div style={{ position: 'absolute', left: PX, top: PY, width: PW2, height: PH2, background: C.cream, borderRadius: 34, zIndex: 9,
+        boxShadow: '0 24px 40px rgba(50,0,0,.45)', border: `5px solid ${C.mustard}` }} />
+      <div style={{ position: 'absolute', left: SW2 / 2 - 1, top: PY + 30, width: 0, height: PH2 - 60, borderLeft: '3px dashed #d8c9bb', zIndex: 10 }} />
+      <div style={{ position: 'absolute', left: qrX, top: qrY, width: qrS, height: qrS, background: '#fff', borderRadius: 18, zIndex: 11, boxShadow: '0 0 0 3px #eadfd4' }} />
+      <TapTarget cx={tapX + 0} cy={tapY} />
+      <div style={{ position: 'absolute', left: SW2 / 2 - 30, top: tapY - 30, width: 60, height: 60, borderRadius: 30, background: C.mustard, color: C.red, zIndex: 14,
+        display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F.fun, fontSize: 32, border: '4px solid #fff' }}><span style={{ marginTop: -4 }}>أو</span></div>
+      {[[qrX + qrS / 2, 'امسح الكود'], [tapX, 'قرّب تلفونك هون']].map(([x, t]) => (
+        <div key={t as string} style={{ position: 'absolute', left: (x as number) - 130, top: PY + PH2 - 62, width: 260, textAlign: 'center', zIndex: 12, color: C.red, fontWeight: 900, fontSize: 26 }}>{t}</div>
+      ))}
+      <div style={{ position: 'absolute', top: 712, left: 0, width: SW2, display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 8, zIndex: 20 }}>
+        <Star s={40} r={-12} /><Star s={48} r={-6} /><Star s={58} /><Star s={48} r={6} /><Star s={40} r={12} />
       </div>
-      <Line y={258} size={58} font={F.fun} w={SW2}>رأيك بيفرق معنا!</Line>
-      <Box y={330} size={34} r={-2} w={SW2}>قيّمنا ع جوجل بثواني</Box>
-      {/* QR area: plain white, the printer puts the code here */}
-      <div style={{ position: 'absolute', left: QX, top: QY, width: Q, height: Q, background: '#fff', borderRadius: 26, boxShadow: '0 18px 30px rgba(50,0,0,.4)', zIndex: 10 }} />
-      <svg width={SW2} height={SH2} style={{ position: 'absolute', left: 0, top: 0, zIndex: 11 }}>
-        <g fill="none" stroke={C.mustard} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round">
-          {[[QX - 20, QY - 20, 1, 1], [QX + Q + 20, QY - 20, -1, 1], [QX - 20, QY + Q + 20, 1, -1], [QX + Q + 20, QY + Q + 20, -1, -1]].map(([x, y, dx, dy], i) =>
-            <path key={i} d={`M${x} ${y + dy * 48} V${y + dy * 14} Q${x} ${y} ${x + dx * 14} ${y} H${x + dx * 48}`} />)}
-        </g>
-      </svg>
-      <div style={{ position: 'absolute', left: QX + Q - 40, top: QY + Q - 58, width: 96, height: 96, borderRadius: 48, background: C.mustard, border: '5px solid #fff', zIndex: 20,
-        display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 20px rgba(50,0,0,.4)' }}><NfcIcon s={70} /></div>
-      <div style={{ position: 'absolute', top: QY + Q + 46, left: 0, width: SW2, display: 'flex', justifyContent: 'center', gap: 4, zIndex: 20 }}>
-        <StepChip n={1} t="قرّب تلفونك" /><StepChip n={2} t="اختار 5 نجوم" /><StepChip n={3} t="اكتب رأيك" />
-      </div>
-      <Line y={QY + Q + 150} size={24} w={SW2} style={{ textShadow: 'none', fontWeight: 700, opacity: 0.9 }}>أو امسح الكود بالكاميرا</Line>
-      <Spark x={60} y={210} s={34} /><Spark x={560} y={250} s={26} color="#fff" />
+      <Line y={782} size={36} w={SW2}>رأيك بيفرق معنا</Line>
+      <Line y={830} size={22} w={SW2} style={{ textShadow: 'none', fontWeight: 700, opacity: 0.85 }}>شكراً لأنك اخترت بروستد ع الطريق</Line>
+      <Spark x={64} y={300} s={30} /><Spark x={568} y={200} s={24} color="#fff" />
     </AbsoluteFill>
   );
 };
