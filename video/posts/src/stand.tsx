@@ -92,7 +92,7 @@ export const Stand2: React.FC = () => {
       </svg>
       <AbsoluteFill style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.06) 1.4px, transparent 1.6px)', backgroundSize: '20px 20px' }} />
       <Logo y={34} w={190} x={(SW2 - 190) / 2} />
-      <Line y={160} size={92} font={F.fun} w={SW2}>طعمتنا؟</Line>
+      <Line y={168} size={80} font={F.fun} w={SW2}>رأيك يهمّنا!</Line>
       <div style={{ position: 'absolute', top: 270, left: 0, width: SW2, textAlign: 'center', color: '#fff', fontWeight: 900, fontSize: 30, zIndex: 20 }}>
         قيّمنا بـ <span style={{ background: C.mustard, color: C.red, borderRadius: 10, padding: '0 12px 4px' }}>5 نجوم</span> ع جوجل</div>
       {/* phone: the QR sits on its screen */}
@@ -119,8 +119,8 @@ export const Stand2: React.FC = () => {
       </div>
       <div style={{ position: 'absolute', left: 31, top: 798, width: 160, textAlign: 'center', color: C.red, fontWeight: 900, fontSize: 25, lineHeight: 1.15, zIndex: 16 }}>أو قرّب<br />تلفونك هون</div>
       <div style={{ position: 'absolute', left: 470, top: 660, width: 150, textAlign: 'center', color: C.red, zIndex: 16 }}>
-        <div style={{ fontFamily: F.fun, fontSize: 46, lineHeight: 1.05 }}>رأيك</div>
-        <div style={{ fontFamily: F.fun, fontSize: 34, lineHeight: 1.1 }}>بيفرق</div>
+        <div style={{ fontFamily: F.fun, fontSize: 46, lineHeight: 1.05 }}>شكراً</div>
+        <div style={{ fontFamily: F.fun, fontSize: 34, lineHeight: 1.1 }}>إنك</div>
         <div style={{ fontFamily: F.fun, fontSize: 34, lineHeight: 1.1 }}>معنا</div>
       </div>
       <Spark x={70} y={200} s={32} /><Spark x={560} y={250} s={26} color="#fff" /><Spark x={560} y={830} s={30} color={C.red} /><Spark x={470} y={640} s={22} color={C.red} />
