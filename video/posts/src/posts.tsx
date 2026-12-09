@@ -246,39 +246,33 @@ export const P07: React.FC = () => (
   </Stage>
 );
 
-// 8 — freshness, premium: arch-framed photo, thin gold lines, quiet type
-const GOLD = '#E9B45A';
-const Orn: React.FC<{ y: number; w?: number }> = ({ y, w = 420 }) => (
-  <div style={{ position: 'absolute', top: y, left: (W - w) / 2, width: w, display: 'flex', alignItems: 'center', gap: 16, zIndex: 20 }}>
-    <div style={{ flex: 1, height: 2, background: `linear-gradient(90deg, transparent, ${GOLD})` }} />
-    <div style={{ width: 14, height: 14, background: GOLD, transform: 'rotate(45deg)' }} />
-    <div style={{ flex: 1, height: 2, background: `linear-gradient(90deg, ${GOLD}, transparent)` }} />
-  </div>
+// 8 — freshness, modern: giant word, one clean hero drumstick (cut from the shoot photo 17) floating over outline type
+const ROWW: React.CSSProperties = { position: 'absolute', left: -60, width: W + 120, textAlign: 'center', fontFamily: F.fun, fontSize: 330, lineHeight: 1, zIndex: 3, whiteSpace: 'nowrap' };
+const Chip: React.FC<{ t: string; on?: boolean }> = ({ t, on }) => (
+  <div style={{ fontFamily: F.head, fontWeight: 900, fontSize: 40, padding: '8px 34px 12px', borderRadius: 60, whiteSpace: 'nowrap',
+    background: on ? C.mustard : 'transparent', color: on ? C.red : '#fff', border: `4px solid ${on ? C.mustard : '#fff'}` }}>{t}</div>
 );
-export const P08: React.FC = () => {
-  const AX = 200, AY = 215, AW = 680, AH = 800, arch = `${AW / 2}px ${AW / 2}px 28px 28px`;
-  return (
-    <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden',
-      background: `radial-gradient(ellipse 80% 65% at 50% 45%, ${C.redHi} 0%, ${C.red} 45%, ${C.redLo} 80%, #5a0307 100%)` }}>
-      <div style={{ position: 'absolute', inset: 28, border: `2px solid ${GOLD}`, opacity: 0.55, borderRadius: 6 }} />
-      <div style={{ position: 'absolute', inset: 40, border: `1px solid ${GOLD}`, opacity: 0.3, borderRadius: 4 }} />
-      <Logo y={44} w={190} />
-      <div style={{ position: 'absolute', left: AX - 22, top: AY - 22, width: AW + 44, height: AH + 44, borderRadius: `${AW / 2 + 22}px ${AW / 2 + 22}px 40px 40px`, border: `3px solid ${GOLD}`, zIndex: 4 }} />
-      <div style={{ position: 'absolute', left: AX, top: AY, width: AW, height: AH, borderRadius: arch, overflow: 'hidden', zIndex: 5, boxShadow: '0 50px 80px rgba(30,0,0,.6)' }}>
-        <Img src={img('food/photo16.jpg')} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '40% 50%', transform: 'scale(1.08)', filter: 'saturate(1.08) contrast(1.05)' }} />
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(60,0,4,.55) 100%)' }} />
-      </div>
-      <div style={{ position: 'absolute', top: AY + AH - 46, left: 0, width: W, display: 'flex', justifyContent: 'center', zIndex: 10 }}>
-        <div style={{ background: C.redDeep, border: `2px solid ${GOLD}`, color: GOLD, fontFamily: F.head, fontWeight: 700, fontSize: 38, padding: '10px 44px 14px', borderRadius: 60,
-          boxShadow: '0 14px 30px rgba(30,0,0,.5)' }}>من المقلى لإيدك</div>
-      </div>
-      <Line y={1062} size={104} style={{ textShadow: '0 8px 24px rgba(40,0,0,.5)' }}>فريش ع أصوله</Line>
-      <Orn y={1196} />
-      <div style={{ position: 'absolute', top: 1222, left: 0, width: W, textAlign: 'center', zIndex: 20, color: GOLD, fontFamily: F.head, fontWeight: 700, fontSize: 40, wordSpacing: 10 }}>
-        سخن · مقرمش · طازة كل يوم</div>
-    </AbsoluteFill>
-  );
-};
+export const P08: React.FC = () => (
+  <Stage glowY={45}>
+    <Logo />
+    <div style={{ ...ROWW, top: 175, color: '#fff', textShadow: `0 12px 0 ${C.redDeep}` }}>فريش</div>
+    <div style={{ ...ROWW, top: 470, color: 'transparent', WebkitTextStroke: '4px rgba(255,255,255,.3)' }}>فريش فريش</div>
+    <div style={{ ...ROWW, top: 750, color: 'transparent', WebkitTextStroke: '4px rgba(255,255,255,.35)' }}>فريش فريش</div>
+    <div style={{ position: 'absolute', left: 220, top: 990, width: 640, height: 70, borderRadius: '50%', background: 'rgba(40,0,0,.55)', filter: 'blur(26px)', zIndex: 5 }} />
+    <Pic src="food/drum17.webp" x={130} y={520} w={820} r={6} z={10} style={{ filter: 'drop-shadow(0 40px 40px rgba(40,0,0,.55)) saturate(1.1) contrast(1.05)' }} />
+    <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 11 }}>
+      <g stroke={C.mustard} strokeWidth="12" strokeLinecap="round">
+        <path d="M110 700 L50 670" /><path d="M100 780 L30 780" /><path d="M120 860 L60 895" />
+        
+      </g>
+    </svg>
+    <Abs x={730} y={520} r={8} z={20}><div style={{ ...sticker(C.mustard, C.red), fontSize: 44, padding: '6px 28px 12px' }}>طالعة هلّق!</div></Abs>
+    <Line y={1075} size={80} z={20}>من المقلى لإيدك.. ع طول</Line>
+    <div style={{ position: 'absolute', top: 1205, left: 0, width: W, display: 'flex', justifyContent: 'center', gap: 22, zIndex: 20 }}>
+      <Chip t="سخن" on /><Chip t="مقرمش" /><Chip t="طازة كل يوم" />
+    </div>
+  </Stage>
+);
 
 // 9 — pick your hero: sandwich player cards
 const Stat: React.FC<{ l: string; v: number }> = ({ l, v }) => (
