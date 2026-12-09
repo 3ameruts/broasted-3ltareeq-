@@ -246,31 +246,29 @@ export const P07: React.FC = () => (
   </Stage>
 );
 
-// 8 — freshness: huge outline word, steam and a stamp
+// 8 — freshness: real photo in a white frame, big mustard word, stamp
 const Stamp: React.FC = () => (
-  <div style={{ position: 'relative', width: 300, height: 300, borderRadius: 150, background: C.mustard, boxShadow: '0 20px 30px rgba(60,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-    <div style={{ position: 'absolute', inset: 16, borderRadius: 150, border: `5px dashed ${C.red}` }} />
-    <div style={{ textAlign: 'center', color: C.red, fontFamily: F.fun, lineHeight: 1.05 }}>
-      <Flame size={56} color={C.red} inner="#FF7A1A" />
-      <div style={{ fontSize: 50 }}>سخن</div><div style={{ fontSize: 42, fontFamily: F.head, fontWeight: 900 }}>فريش · مقرمش</div>
-    </div>
+  <div style={{ position: 'relative', width: 250, height: 250, borderRadius: 125, background: C.mustard, boxShadow: '0 18px 30px rgba(60,0,0,.45)', border: '8px solid #fff',
+    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: C.red }}>
+    <div style={{ position: 'absolute', inset: 12, borderRadius: 125, border: `4px dashed ${C.red}` }} />
+    <div style={{ fontFamily: F.num, fontWeight: 900, fontSize: 70, lineHeight: 1, direction: 'ltr' }}>100%</div>
+    <div style={{ fontFamily: F.fun, fontSize: 64, lineHeight: 1.1 }}>طازة</div>
   </div>
 );
 export const P08: React.FC = () => (
-  <Stage glowY={55}>
-    <div style={{ position: 'absolute', left: -100, top: 150, width: W + 200, textAlign: 'center', fontFamily: F.fun, fontSize: 560, lineHeight: 1,
-      color: 'transparent', WebkitTextStroke: '5px rgba(255,255,255,.55)', zIndex: 2 }}>فريش</div>
+  <Stage glowY={50}>
     <Logo />
-    <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 8 }}>
-      <g fill="none" stroke="#fff" strokeWidth="10" strokeLinecap="round" opacity=".55">
-        <path d="M560 640 C 520 590, 600 560, 560 500 S 590 420, 570 380" /><path d="M700 620 C 660 570, 740 540, 700 480 S 730 400, 710 360" />
-        <path d="M840 650 C 800 600, 880 570, 840 510 S 870 440, 850 400" />
-      </g>
-    </svg>
-    <Pic src="food/cut16.webp" x={300} y={600} w={900} r={-8} z={10} />
-    <Abs x={50} y={640} r={-14} z={20}><Stamp /></Abs>
-    <Line y={1080} size={90}>من المقلى لإيدك</Line>
-    <Box y={1195} size={70} r={-2}>سخن ومقرمش ع طول</Box>
+    <Line y={196} size={250} font={F.fun} color={C.mustard} z={30}
+      style={{ lineHeight: 1, textShadow: `0 10px 0 ${C.redDeep}, 0 22px 30px rgba(40,0,0,.45)` }}>فريش</Line>
+    <Abs x={80} y={440} w={920} h={640} r={-3} z={10}>
+      <div style={{ width: '100%', height: '100%', borderRadius: 40, overflow: 'hidden', border: '14px solid #fff', boxShadow: '0 40px 60px rgba(40,0,0,.5)' }}>
+        <Img src={img('food/photo16.jpg')} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '40% 60%' }} />
+      </div>
+    </Abs>
+    <Abs x={790} y={900} r={12} z={20}><Stamp /></Abs>
+    <Spark x={60} y={360} s={70} /><Spark x={960} y={300} s={46} color="#fff" />
+    <Line y={1108} size={86}>من المقلى لإيدك</Line>
+    <Box y={1218} size={66} r={-2}>سخن ومقرمش ع طول</Box>
   </Stage>
 );
 
