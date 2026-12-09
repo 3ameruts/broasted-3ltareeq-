@@ -274,26 +274,34 @@ export const P08: React.FC = () => (
   </Stage>
 );
 
-// 9 — pick your hero: three sandwiches face off as player cards
-const Stat: React.FC<{ l: string; v: number }> = ({ l, v }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 0' }}>
-    <div style={{ width: 78, fontSize: 24, fontWeight: 900, color: C.ink, whiteSpace: 'nowrap' }}>{l}</div>
-    <div style={{ flex: 1, height: 14, borderRadius: 7, background: '#eadfd4', overflow: 'hidden' }}>
-      <div style={{ width: `${v}%`, height: '100%', background: `linear-gradient(270deg, ${C.red}, #E8410F)`, borderRadius: 7 }} /></div>
+// 9 — pick your hero: three sandwiches face off, each card says what really sets it apart
+type Hero = { name: string; src: string; bread: string; sauce: string; extra: string; alwaysHot?: boolean };
+const Info: React.FC<{ l: string; v: string }> = ({ l, v }) => (
+  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, padding: '6px 2px', borderBottom: '2px dashed #e3d8cd', fontSize: 23, whiteSpace: 'nowrap' }}>
+    <span style={{ color: '#8a7f84', fontWeight: 700 }}>{l}</span><span style={{ color: C.ink, fontWeight: 900 }}>{v}</span>
   </div>
 );
-type Hero = { name: string; src: string; tag: string; s: [number, number, number]; rating: number };
+const Heat: React.FC<{ hot?: boolean }> = ({ hot }) => (
+  <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center' }}>
+    {hot
+      ? <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#E8410F', color: '#fff', borderRadius: 40, padding: '4px 20px 8px', fontWeight: 900, fontSize: 28 }}>
+          <Flame size={24} color={C.mustard} inner="#fff" />حار وبس<Flame size={24} color={C.mustard} inner="#fff" /></div>
+      : <div style={{ display: 'flex', borderRadius: 40, overflow: 'hidden', border: `3px solid ${C.red}`, fontWeight: 900, fontSize: 26 }}>
+          <div style={{ background: C.red, color: '#fff', padding: '3px 18px 7px', display: 'flex', alignItems: 'center', gap: 6 }}><Flame size={20} color={C.mustard} inner="#fff" />حار</div>
+          <div style={{ color: C.red, padding: '3px 18px 7px' }}>أو عادي</div></div>}
+  </div>
+);
 const Card: React.FC<{ h: Hero; x: number; y: number; w: number; z: number; star?: boolean }> = ({ h, x, y, w, z, star }) => (
   <Abs x={x} y={y} w={w} z={z}>
-    <div style={{ position: 'relative', background: C.cream, borderRadius: 30, padding: 12, boxShadow: '0 30px 44px rgba(50,0,0,.45)', border: `7px solid ${star ? C.mustard : '#fff'}` }}>
-      <div style={{ position: 'relative', height: w * 0.72, borderRadius: 20, background: `radial-gradient(circle at 50% 65%, ${C.redHi}, ${C.redLo})` }}>
-        <Img src={img(h.src)} style={{ position: 'absolute', left: '50%', top: '54%', width: '96%', transform: 'translate(-50%,-50%)', filter: 'drop-shadow(0 16px 14px rgba(0,0,0,.45))' }} />
-        <div style={{ position: 'absolute', left: 10, top: 10, width: 66, height: 66, borderRadius: 33, background: C.mustard, color: C.red, fontFamily: F.num, fontWeight: 900, fontSize: 34,
-          display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff' }}>{h.rating}</div>
+    <div style={{ position: 'relative', background: C.cream, borderRadius: 30, padding: 12, boxShadow: '0 30px 44px rgba(50,0,0,.45)', border: `7px solid ${star ? C.mustard : '#fff'}`, fontFamily: F.head }}>
+      <div style={{ position: 'relative', height: w * 0.62, borderRadius: 20, background: `radial-gradient(circle at 50% 65%, ${C.redHi}, ${C.redLo})` }}>
+        <Img src={img(h.src)} style={{ position: 'absolute', left: '50%', top: '54%', width: '92%', transform: 'translate(-50%,-50%)', filter: 'drop-shadow(0 16px 14px rgba(0,0,0,.45))' }} />
       </div>
-      <div style={{ textAlign: 'center', fontFamily: F.fun, fontSize: star ? 50 : 44, color: C.red, margin: '12px 0 0', whiteSpace: 'nowrap' }}>{h.name}</div>
-      <div style={{ textAlign: 'center', fontFamily: F.head, fontWeight: 700, fontSize: 23, color: '#7a6d72', marginBottom: 6, whiteSpace: 'nowrap' }}>{h.tag}</div>
-      <div style={{ padding: '0 6px 6px' }}><Stat l="قرمشة" v={h.s[0]} /><Stat l="حرارة" v={h.s[1]} /><Stat l="شبعة" v={h.s[2]} /></div>
+      <div style={{ textAlign: 'center', fontFamily: F.fun, fontSize: star ? 50 : 44, color: C.red, margin: '12px 0 4px', whiteSpace: 'nowrap' }}>{h.name}</div>
+      <div style={{ padding: '0 8px 8px' }}>
+        <Info l="الخبز" v={h.bread} /><Info l="الصوص" v={h.sauce} /><Info l="المميز" v={h.extra} />
+        <Heat hot={h.alwaysHot} />
+      </div>
     </div>
   </Abs>
 );
@@ -301,9 +309,9 @@ const VS: React.FC<{ x: number; y: number }> = ({ x, y }) => (
   <div style={{ position: 'absolute', left: x - 50, top: y - 50, width: 100, height: 100, borderRadius: 50, background: C.white, color: C.red, zIndex: 40,
     display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F.num, fontWeight: 900, fontSize: 44, boxShadow: '0 12px 24px rgba(50,0,0,.45)', border: `6px solid ${C.mustard}`, direction: 'ltr' }}>VS</div>
 );
-const RANCH: Hero = { name: 'تشكن رانش', src: 'food/sw-ranch.webp', tag: 'صوص رانش + تيركي', s: [88, 30, 92], rating: 91 };
-const DYNA: Hero = { name: 'تشكن دايناميت', src: 'food/sw-dynamite.webp', tag: 'صوص دايناميت + هالبينو', s: [92, 96, 90], rating: 93 };
-const TOAST: Hero = { name: 'تشكن توست', src: 'food/sw-toast.webp', tag: 'كول سلو + خبز توست', s: [90, 25, 94], rating: 90 };
+const RANCH: Hero = { name: 'تشكن رانش', src: 'food/sw-ranch.webp', bread: 'برغر', sauce: 'رانش', extra: 'تيركي + جبنة' };
+const DYNA: Hero = { name: 'تشكن دايناميت', src: 'food/sw-dynamite.webp', bread: 'برغر', sauce: 'دايناميت', extra: 'هالبينو + مخلل', alwaysHot: true };
+const TOAST: Hero = { name: 'تشكن توست', src: 'food/sw-toast.webp', bread: 'توست', sauce: 'صوص + تشيز', extra: 'كول سلو' };
 export const P09: React.FC = () => (
   <Stage>
     <Rays cx={540} cy={820} op={0.06} />
@@ -315,7 +323,7 @@ export const P09: React.FC = () => (
     <Card h={DYNA} x={360} y={500} w={360} z={20} star />
     <VS x={352} y={700} /><VS x={728} y={700} />
     <Spark x={50} y={460} s={56} /><Spark x={975} y={470} s={44} color="#fff" />
-    <Box y={1176} size={52} r={-2}>صوّت لبطلك بالتعليقات</Box>
+    <Box y={1186} size={52} r={-2}>صوّت لبطلك بالتعليقات</Box>
     <Line y={1268} size={38} style={{ textShadow: 'none' }}>اطلبه أونلاين أو من أقرب فرع</Line>
   </Stage>
 );
