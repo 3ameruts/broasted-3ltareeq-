@@ -12,7 +12,11 @@ def build(style, M=40, Q=2):
     E = [(0, 0), (0, n - 7), (n - 7, 0)]
     ine = lambda r, c: any(a <= r < a + 7 and b <= c < b + 7 for a, b in E)
     L = int(n * style['logo']) | 1; l0 = (n - L) // 2; cx = cy = (n / 2 + Q) * M; R = (L / 2 + 0.9) * M
-    inl = lambda r, c: ((c + .5 + Q) * M - cx) ** 2 + ((r + .5 + Q) * M - cy) ** 2 < (R + M * 0.3) ** 2
+    if style.get('rect'):
+        bw, bh = style['rect'][0] * n * M / 2, style['rect'][1] * n * M / 2
+        inl = lambda r, c: abs((c + .5 + Q) * M - cx) < bw + M * .8 and abs((r + .5 + Q) * M - cy) < bh + M * .8
+    else:
+        inl = lambda r, c: ((c + .5 + Q) * M - cx) ** 2 + ((r + .5 + Q) * M - cy) ** 2 < (R + M * 0.3) ** 2
     k = style['dot']
     for r in range(n):
         for c in range(n):
@@ -32,6 +36,15 @@ def build(style, M=40, Q=2):
         d2.rounded_rectangle([x, y, x + 7 * M, y + 7 * M], radius=M * er * 2, fill=BOT, corners=corners)
         d2.rounded_rectangle([x + M, y + M, x + 6 * M, y + 6 * M], radius=M * er * 1.4, fill='white', corners=corners)
         d2.rounded_rectangle([x + 2 * M, y + 2 * M, x + 5 * M, y + 5 * M], radius=M * er, fill=TOP, corners=corners)
+    if style.get('rect'):
+        d2.rounded_rectangle([cx - bw, cy - bh, cx + bw, cy + bh], radius=M * 1.4, fill='white', outline=MUST, width=int(M * .38))
+        d2.rounded_rectangle([cx - bw + M * .62, cy - bh + M * .62, cx + bw - M * .62, cy + bh - M * .62], radius=M * .9, outline=TOP, width=int(M * .1))
+        ic = Image.open(style['logo_file']).convert('RGBA'); ic = ic.crop(ic.getchannel('A').point(lambda v: 255 if v > 20 else 0).getbbox())
+        w = int((bw - M * 1.0) * 2); h = int(ic.height * w / ic.width)
+        if h > (bh - M) * 2: h = int((bh - M) * 2); w = int(ic.width * h / ic.height)
+        ic = ic.resize((w, h), Image.LANCZOS); img.paste(ic, (int(cx - w / 2), int(cy - h / 2)), ic)
+        return img
+    # round badge with the drumstick
     # round badge with the drumstick
     d2.ellipse([cx - R, cy - R, cx + R, cy + R], fill='white', outline=MUST, width=int(M * .38))
     r2 = R - M * .62
@@ -50,5 +63,5 @@ def score(img):
     return ok
 
 if __name__ == '__main__':
-    # chosen after a sweep: bigger badge (0.28) still decodes at every tested size
-    img = build(dict(logo=0.28, dot=1.0, eye=0.6)); print('score', score(img), '/ 16'); img.save(sys.argv[1])
+    # chosen after a sweep: the full wordmark in a 44% x 26% badge still decodes down to ~6px per module
+    img = build(dict(logo=0.28, dot=1.0, eye=0.6, rect=(0.44, 0.26), logo_file=sys.argv[2])); print('score', score(img), '/ 16'); img.save(sys.argv[1])

@@ -83,7 +83,7 @@ export const Stand: React.FC = () => {
 // stand v3: red top, mustard bottom; a phone whose screen holds the QR, and a separate NFC tap target
 export const Stand2: React.FC = () => {
   const FW = 262, FH = 420, FX = (SW2 - FW) / 2, FY = 330, BZ = 14;
-  const qr = 200;
+  const qr = 224;
   return (
     <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', fontFamily: F.head, background: C.mustard }}>
       <svg width={SW2} height={SH2} style={{ position: 'absolute', left: 0, top: 0 }}>
@@ -101,10 +101,10 @@ export const Stand2: React.FC = () => {
         background: 'linear-gradient(145deg,#3b3639,#121012 60%,#2a2628)', boxShadow: '0 40px 60px rgba(40,0,0,.5), 0 0 0 2px #4b4548 inset' }}>
         <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: 32, background: '#fff', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', left: '50%', top: 12, width: 80, height: 22, marginLeft: -40, borderRadius: 12, background: '#111' }} />
-          <div style={{ position: 'absolute', top: 54, left: 0, width: '100%', display: 'flex', justifyContent: 'center', gap: 4 }}>
+          <div style={{ position: 'absolute', top: 50, left: 0, width: '100%', display: 'flex', justifyContent: 'center', gap: 4 }}>
             {[0, 1, 2, 3, 4].map(i => <Star key={i} s={36} />)}
           </div>
-          <div style={{ position: 'absolute', left: (FW - BZ * 2 - qr) / 2, top: 112, width: qr, height: qr, borderRadius: 14, boxShadow: '0 0 0 3px #f0e6dc', padding: 6, boxSizing: 'border-box' }}>
+          <div style={{ position: 'absolute', left: (FW - BZ * 2 - qr) / 2, top: 100, width: qr, height: qr, borderRadius: 14, boxShadow: '0 0 0 3px #f0e6dc', padding: 4, boxSizing: 'border-box' }}>
             <Img src={img('brand/review-qr2.png')} style={{ width: '100%', height: '100%' }} /></div>
           <div style={{ position: 'absolute', bottom: 22, left: 0, width: '100%', textAlign: 'center', color: C.red, fontWeight: 900, fontSize: 22 }}>امسح الكود بالكاميرا</div>
         </div>
