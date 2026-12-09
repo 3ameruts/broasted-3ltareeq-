@@ -246,45 +246,39 @@ export const P07: React.FC = () => (
   </Stage>
 );
 
-// 8 — freshness: the word is made of broasted, and a meter that is maxed out
-const Meter: React.FC<{ cx: number; cy: number; R: number }> = ({ cx, cy, R }) => {
-  const segs = [{ t: 'بارد', c: '#d9cfc6' }, { t: 'دافي', c: C.mustard }, { t: 'سخن', c: '#F07A1E' }, { t: 'فريش!', c: '#fff' }];
-  const at = (deg: number, r: number) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
-  const needle = -14;
+// 8 — freshness, premium: arch-framed photo, thin gold lines, quiet type
+const GOLD = '#E9B45A';
+const Orn: React.FC<{ y: number; w?: number }> = ({ y, w = 420 }) => (
+  <div style={{ position: 'absolute', top: y, left: (W - w) / 2, width: w, display: 'flex', alignItems: 'center', gap: 16, zIndex: 20 }}>
+    <div style={{ flex: 1, height: 2, background: `linear-gradient(90deg, transparent, ${GOLD})` }} />
+    <div style={{ width: 14, height: 14, background: GOLD, transform: 'rotate(45deg)' }} />
+    <div style={{ flex: 1, height: 2, background: `linear-gradient(90deg, ${GOLD}, transparent)` }} />
+  </div>
+);
+export const P08: React.FC = () => {
+  const AX = 200, AY = 215, AW = 680, AH = 800, arch = `${AW / 2}px ${AW / 2}px 28px 28px`;
   return (
-    <>
-      <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 12, filter: 'drop-shadow(0 16px 20px rgba(50,0,0,.4))' }}>
-        {segs.map((g, k) => {
-          const a0 = 180 + k * 45 + 1.5, a1 = 180 + (k + 1) * 45 - 1.5;
-          const [x0, y0] = at(a0, R), [x1, y1] = at(a1, R);
-          return <path key={k} d={`M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1}`} fill="none" stroke={g.c} strokeWidth={70} />;
-        })}
-        {Array.from({ length: 17 }).map((_, k) => { const a = 180 + k * 11.25, [x0, y0] = at(a, R - 52), [x1, y1] = at(a, R - (k % 4 === 0 ? 82 : 68));
-          return <line key={k} x1={x0} y1={y0} x2={x1} y2={y1} stroke="#fff" strokeWidth={5} strokeLinecap="round" opacity={0.8} />; })}
-        <path d={`M${at(needle - 90, 16)[0]} ${at(needle - 90, 16)[1]} L${at(needle, R - 20)[0]} ${at(needle, R - 20)[1]} L${at(needle + 90, 16)[0]} ${at(needle + 90, 16)[1]}Z`} fill={C.mustard} stroke={C.redDeep} strokeWidth={3} />
-        <circle cx={cx} cy={cy} r={38} fill="#fff" /><circle cx={cx} cy={cy} r={16} fill={C.red} />
-      </svg>
-      {segs.map((g, k) => { const [x, y] = at(180 + (k + 0.5) * 45, R + (k === 3 ? 115 : 72));
-        return <div key={k} style={{ position: 'absolute', left: x - 110, top: y - 34, width: 220, textAlign: 'center', zIndex: 13, fontFamily: F.fun, fontSize: k === 3 ? 62 : 44,
-          color: k === 3 ? C.mustard : 'rgba(255,255,255,.8)', textShadow: '0 4px 0 rgba(90,0,4,.4)' }}>{g.t}</div>; })}
-    </>
+    <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden',
+      background: `radial-gradient(ellipse 80% 65% at 50% 45%, ${C.redHi} 0%, ${C.red} 45%, ${C.redLo} 80%, #5a0307 100%)` }}>
+      <div style={{ position: 'absolute', inset: 28, border: `2px solid ${GOLD}`, opacity: 0.55, borderRadius: 6 }} />
+      <div style={{ position: 'absolute', inset: 40, border: `1px solid ${GOLD}`, opacity: 0.3, borderRadius: 4 }} />
+      <Logo y={44} w={190} />
+      <div style={{ position: 'absolute', left: AX - 22, top: AY - 22, width: AW + 44, height: AH + 44, borderRadius: `${AW / 2 + 22}px ${AW / 2 + 22}px 40px 40px`, border: `3px solid ${GOLD}`, zIndex: 4 }} />
+      <div style={{ position: 'absolute', left: AX, top: AY, width: AW, height: AH, borderRadius: arch, overflow: 'hidden', zIndex: 5, boxShadow: '0 50px 80px rgba(30,0,0,.6)' }}>
+        <Img src={img('food/photo16.jpg')} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '40% 50%', transform: 'scale(1.08)', filter: 'saturate(1.08) contrast(1.05)' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(0,0,0,0) 60%, rgba(60,0,4,.55) 100%)' }} />
+      </div>
+      <div style={{ position: 'absolute', top: AY + AH - 46, left: 0, width: W, display: 'flex', justifyContent: 'center', zIndex: 10 }}>
+        <div style={{ background: C.redDeep, border: `2px solid ${GOLD}`, color: GOLD, fontFamily: F.head, fontWeight: 700, fontSize: 38, padding: '10px 44px 14px', borderRadius: 60,
+          boxShadow: '0 14px 30px rgba(30,0,0,.5)' }}>من المقلى لإيدك</div>
+      </div>
+      <Line y={1062} size={104} style={{ textShadow: '0 8px 24px rgba(40,0,0,.5)' }}>فريش ع أصوله</Line>
+      <Orn y={1196} />
+      <div style={{ position: 'absolute', top: 1222, left: 0, width: W, textAlign: 'center', zIndex: 20, color: GOLD, fontFamily: F.head, fontWeight: 700, fontSize: 40, wordSpacing: 10 }}>
+        سخن · مقرمش · طازة كل يوم</div>
+    </AbsoluteFill>
   );
 };
-const PHOTO_WORD: React.CSSProperties = { position: 'absolute', left: 0, top: 210, width: W, textAlign: 'center', fontFamily: F.fun, fontSize: 470, lineHeight: 1 };
-export const P08: React.FC = () => (
-  <Stage glowY={40}>
-    <Logo />
-    <div style={{ ...PHOTO_WORD, color: C.redDeep, WebkitTextStroke: `22px ${C.redDeep}`, transform: 'translate(0, 18px)', zIndex: 8, opacity: 0.55 }}>فريش</div>
-    <div style={{ ...PHOTO_WORD, zIndex: 9, color: '#fff', WebkitTextStroke: '22px #fff' }}>فريش</div>
-    <div style={{ ...PHOTO_WORD, zIndex: 10, color: 'transparent', backgroundImage: `url(${img('food/photo16.jpg')})`,
-      backgroundSize: '1150px auto', backgroundPosition: '45% 55%', WebkitBackgroundClip: 'text', backgroundClip: 'text' }}>فريش</div>
-    <Abs x={36} y={250} r={-12} z={20}><div style={{ ...sticker(C.mustard, C.red), fontSize: 40, padding: '6px 24px 12px' }}>مصنوعة من بروستد</div></Abs>
-    <Arrow x={110} y={330} w={110} r={70} color="#fff" />
-    <Meter cx={540} cy={1130} R={270} />
-    <Line y={1180} size={40} z={20} style={{ textShadow: 'none', opacity: 0.85 }}>مقياس الفريشنس عنّا</Line>
-    <Box y={1240} size={58} r={-2} z={25}>من المقلى لإيدك.. ع طول</Box>
-  </Stage>
-);
 
 // 9 — pick your hero: sandwich player cards
 const Stat: React.FC<{ l: string; v: number }> = ({ l, v }) => (
