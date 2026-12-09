@@ -78,3 +78,52 @@ export const Stand: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+// stand v3: red top, mustard bottom; a phone whose screen holds the QR, and a separate NFC tap target
+export const Stand2: React.FC = () => {
+  const FW = 262, FH = 420, FX = (SW2 - FW) / 2, FY = 330, BZ = 14;
+  const qr = 200;
+  return (
+    <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', fontFamily: F.head, background: C.mustard }}>
+      <svg width={SW2} height={SH2} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <defs><radialGradient id="rg" cx="50%" cy="35%" r="70%"><stop offset="0" stopColor={C.redHi} /><stop offset=".6" stopColor={C.red} /><stop offset="1" stopColor={C.redLo} /></radialGradient></defs>
+        <path d={`M0 0 H${SW2} V560 C ${SW2 - 120} 620, 470 520, 330 575 S 110 640, 0 590 Z`} fill="url(#rg)" />
+        <path d={`M0 590 C 110 640, 190 630, 330 575 S ${SW2 - 120} 620, ${SW2} 560`} fill="none" stroke="#fff" strokeWidth="6" strokeDasharray="22 16" opacity=".8" />
+      </svg>
+      <AbsoluteFill style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.06) 1.4px, transparent 1.6px)', backgroundSize: '20px 20px' }} />
+      <Logo y={34} w={190} x={(SW2 - 190) / 2} />
+      <Line y={160} size={92} font={F.fun} w={SW2}>طعمتنا؟</Line>
+      <div style={{ position: 'absolute', top: 270, left: 0, width: SW2, textAlign: 'center', color: '#fff', fontWeight: 900, fontSize: 30, zIndex: 20 }}>
+        قيّمنا بـ <span style={{ background: C.mustard, color: C.red, borderRadius: 10, padding: '0 12px 4px' }}>5 نجوم</span> ع جوجل</div>
+      {/* phone: the QR sits on its screen */}
+      <div style={{ position: 'absolute', left: FX, top: FY, width: FW, height: FH, borderRadius: 44, padding: BZ, zIndex: 15,
+        background: 'linear-gradient(145deg,#3b3639,#121012 60%,#2a2628)', boxShadow: '0 40px 60px rgba(40,0,0,.5), 0 0 0 2px #4b4548 inset' }}>
+        <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: 32, background: '#fff', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', left: '50%', top: 12, width: 80, height: 22, marginLeft: -40, borderRadius: 12, background: '#111' }} />
+          <div style={{ position: 'absolute', top: 54, left: 0, width: '100%', display: 'flex', justifyContent: 'center', gap: 4 }}>
+            {[0, 1, 2, 3, 4].map(i => <Star key={i} s={36} />)}
+          </div>
+          <div style={{ position: 'absolute', left: (FW - BZ * 2 - qr) / 2, top: 112, width: qr, height: qr, borderRadius: 14, boxShadow: '0 0 0 3px #f0e6dc' }} />
+          <div style={{ position: 'absolute', bottom: 22, left: 0, width: '100%', textAlign: 'center', color: C.red, fontWeight: 900, fontSize: 22 }}>امسح الكود بالكاميرا</div>
+        </div>
+      </div>
+      {/* NFC tap target on the mustard side */}
+      <div style={{ position: 'absolute', left: 36, top: 640, width: 150, height: 150, borderRadius: 75, border: `4px dashed ${C.red}`, zIndex: 16,
+        display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: 118, height: 118, borderRadius: 59, background: C.red, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 20px rgba(90,0,4,.35)' }}>
+          <svg viewBox="0 0 64 64" width={74} height={74}>
+            <rect x="22" y="12" width="20" height="36" rx="4" fill="none" stroke="#fff" strokeWidth="4" /><circle cx="32" cy="42" r="2.4" fill="#fff" />
+            <g fill="none" stroke={C.mustard} strokeWidth="4" strokeLinecap="round"><path d="M14 22 q -6 8 0 16" /><path d="M50 22 q 6 8 0 16" /><path d="M7 18 q -8 12 0 24" /><path d="M57 18 q 8 12 0 24" /></g>
+          </svg>
+        </div>
+      </div>
+      <div style={{ position: 'absolute', left: 31, top: 798, width: 160, textAlign: 'center', color: C.red, fontWeight: 900, fontSize: 25, lineHeight: 1.15, zIndex: 16 }}>أو قرّب<br />تلفونك هون</div>
+      <div style={{ position: 'absolute', left: 470, top: 660, width: 150, textAlign: 'center', color: C.red, zIndex: 16 }}>
+        <div style={{ fontFamily: F.fun, fontSize: 46, lineHeight: 1.05 }}>رأيك</div>
+        <div style={{ fontFamily: F.fun, fontSize: 34, lineHeight: 1.1 }}>بيفرق</div>
+        <div style={{ fontFamily: F.fun, fontSize: 34, lineHeight: 1.1 }}>معنا</div>
+      </div>
+      <Spark x={70} y={200} s={32} /><Spark x={560} y={250} s={26} color="#fff" /><Spark x={560} y={830} s={30} color={C.red} /><Spark x={470} y={640} s={22} color={C.red} />
+    </AbsoluteFill>
+  );
+};

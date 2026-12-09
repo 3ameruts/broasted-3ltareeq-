@@ -2,10 +2,11 @@ import React from 'react';
 import { Composition } from 'remotion';
 import './fonts';
 import { POSTS } from './posts';
-import { SH2, Stand, SW2 } from './stand';
+import { SH2, Stand, Stand2, SW2 } from './stand';
 import { H, W } from './theme';
 
 export const Root: React.FC = () => (
   <>{POSTS.map((P, i) => <Composition key={i} id={`Post${String(i + 1).padStart(2, '0')}`} component={P} width={W} height={H} fps={30} durationInFrames={1} />)}
-    <Composition id="NfcStand" component={Stand} width={SW2} height={SH2} fps={30} durationInFrames={1} /></>
+    <Composition id="NfcStand" component={Stand} width={SW2} height={SH2} fps={30} durationInFrames={1} />
+    <Composition id="NfcStand2" component={Stand2} width={SW2} height={SH2} fps={30} durationInFrames={1} /></>
 );
