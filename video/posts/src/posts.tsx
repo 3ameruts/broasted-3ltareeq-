@@ -274,37 +274,49 @@ export const P08: React.FC = () => (
   </Stage>
 );
 
-// 9 — pick your hero: sandwich player cards
+// 9 — pick your hero: three sandwiches face off as player cards
 const Stat: React.FC<{ l: string; v: number }> = ({ l, v }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '7px 0' }}>
-    <div style={{ width: 92, fontSize: 25, fontWeight: 900, color: C.ink }}>{l}</div>
-    <div style={{ flex: 1, height: 16, borderRadius: 8, background: '#eadfd4', overflow: 'hidden' }}><div style={{ width: `${v}%`, height: '100%', background: v >= 80 ? C.red : '#E8410F', borderRadius: 8 }} /></div>
+  <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '8px 0' }}>
+    <div style={{ width: 78, fontSize: 24, fontWeight: 900, color: C.ink, whiteSpace: 'nowrap' }}>{l}</div>
+    <div style={{ flex: 1, height: 14, borderRadius: 7, background: '#eadfd4', overflow: 'hidden' }}>
+      <div style={{ width: `${v}%`, height: '100%', background: `linear-gradient(270deg, ${C.red}, #E8410F)`, borderRadius: 7 }} /></div>
   </div>
 );
-const Card: React.FC<{ name: string; src: string; s: [number, number, number]; x: number; y: number; r: number; z: number; sc?: number }> = ({ name, src, s, x, y, r, z, sc = 1 }) => (
-  <Abs x={x} y={y} w={330} r={r} s={sc} z={z}>
-    <div style={{ background: C.cream, borderRadius: 30, padding: 12, boxShadow: '0 30px 40px rgba(50,0,0,.45)', border: `8px solid ${C.mustard}` }}>
-      <div style={{ position: 'relative', height: 250, borderRadius: 20, background: `radial-gradient(circle at 50% 60%, ${C.redHi}, ${C.redLo})`, overflow: 'visible' }}>
-        <Img src={img(src)} style={{ position: 'absolute', left: -10, top: 20, width: 310, filter: 'drop-shadow(0 14px 14px rgba(0,0,0,.4))' }} />
-        <div style={{ position: 'absolute', left: 12, top: 12, width: 74, height: 74, borderRadius: 37, background: C.mustard, color: C.red, fontFamily: F.num, fontWeight: 900, fontSize: 38,
-          display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff' }}>{Math.round((s[0] + s[1] + s[2]) / 3)}</div>
+type Hero = { name: string; src: string; tag: string; s: [number, number, number]; rating: number };
+const Card: React.FC<{ h: Hero; x: number; y: number; w: number; z: number; star?: boolean }> = ({ h, x, y, w, z, star }) => (
+  <Abs x={x} y={y} w={w} z={z}>
+    <div style={{ position: 'relative', background: C.cream, borderRadius: 30, padding: 12, boxShadow: '0 30px 44px rgba(50,0,0,.45)', border: `7px solid ${star ? C.mustard : '#fff'}` }}>
+      <div style={{ position: 'relative', height: w * 0.72, borderRadius: 20, background: `radial-gradient(circle at 50% 65%, ${C.redHi}, ${C.redLo})` }}>
+        <Img src={img(h.src)} style={{ position: 'absolute', left: '50%', top: '54%', width: '96%', transform: 'translate(-50%,-50%)', filter: 'drop-shadow(0 16px 14px rgba(0,0,0,.45))' }} />
+        <div style={{ position: 'absolute', left: 10, top: 10, width: 66, height: 66, borderRadius: 33, background: C.mustard, color: C.red, fontFamily: F.num, fontWeight: 900, fontSize: 34,
+          display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #fff' }}>{h.rating}</div>
       </div>
-      <div style={{ textAlign: 'center', fontFamily: F.fun, fontSize: 48, color: C.red, margin: '10px 0 4px', whiteSpace: 'nowrap' }}>{name}</div>
-      <div style={{ padding: '0 8px 8px' }}><Stat l="قرمشة" v={s[0]} /><Stat l="حرارة" v={s[1]} /><Stat l="شبعة" v={s[2]} /></div>
+      <div style={{ textAlign: 'center', fontFamily: F.fun, fontSize: star ? 50 : 44, color: C.red, margin: '12px 0 0', whiteSpace: 'nowrap' }}>{h.name}</div>
+      <div style={{ textAlign: 'center', fontFamily: F.head, fontWeight: 700, fontSize: 23, color: '#7a6d72', marginBottom: 6, whiteSpace: 'nowrap' }}>{h.tag}</div>
+      <div style={{ padding: '0 6px 6px' }}><Stat l="قرمشة" v={h.s[0]} /><Stat l="حرارة" v={h.s[1]} /><Stat l="شبعة" v={h.s[2]} /></div>
     </div>
   </Abs>
 );
+const VS: React.FC<{ x: number; y: number }> = ({ x, y }) => (
+  <div style={{ position: 'absolute', left: x - 50, top: y - 50, width: 100, height: 100, borderRadius: 50, background: C.white, color: C.red, zIndex: 40,
+    display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F.num, fontWeight: 900, fontSize: 44, boxShadow: '0 12px 24px rgba(50,0,0,.45)', border: `6px solid ${C.mustard}`, direction: 'ltr' }}>VS</div>
+);
+const RANCH: Hero = { name: 'تشكن رانش', src: 'food/sw-ranch.webp', tag: 'صوص رانش + تيركي', s: [88, 30, 92], rating: 91 };
+const DYNA: Hero = { name: 'تشكن دايناميت', src: 'food/sw-dynamite.webp', tag: 'صوص دايناميت + هالبينو', s: [92, 96, 90], rating: 93 };
+const TOAST: Hero = { name: 'تشكن توست', src: 'food/sw-toast.webp', tag: 'كول سلو + خبز توست', s: [90, 25, 94], rating: 90 };
 export const P09: React.FC = () => (
   <Stage>
-    <Rays cx={540} cy={800} op={0.06} />
+    <Rays cx={540} cy={820} op={0.06} />
     <Logo />
-    <Line y={216} size={108} font={F.fun}>اختار بطلك اليوم!</Line>
-    <Card name="تشكن توست" src="food/cut15.webp" s={[80, 30, 96]} x={30} y={520} r={-9} z={10} />
-    <Card name="تشكن رانش" src="food/cut11.webp" s={[86, 45, 88]} x={720} y={520} r={9} z={10} />
-    <Card name="مايتي زنجر" src="food/cut-zinger.webp" s={[96, 92, 90]} x={375} y={430} r={0} z={20} sc={1.08} />
-    <Spark x={60} y={400} s={60} /><Spark x={960} y={420} s={50} color="#fff" />
-    <Box y={1160} size={56} r={-2}>مين بطلك؟ قلّنا بالتعليقات</Box>
-    <Line y={1262} size={40} style={{ textShadow: 'none' }}>اطلبه أونلاين أو من أقرب فرع</Line>
+    <Line y={212} size={104} font={F.fun}>مين بطلك اليوم؟</Line>
+    <Box y={350} size={54} r={-2}>رانش ولا دايناميت ولا توست؟</Box>
+    <Card h={TOAST} x={22} y={560} w={322} z={10} />
+    <Card h={RANCH} x={736} y={560} w={322} z={10} />
+    <Card h={DYNA} x={360} y={500} w={360} z={20} star />
+    <VS x={352} y={700} /><VS x={728} y={700} />
+    <Spark x={50} y={460} s={56} /><Spark x={975} y={470} s={44} color="#fff" />
+    <Box y={1176} size={52} r={-2}>صوّت لبطلك بالتعليقات</Box>
+    <Line y={1268} size={38} style={{ textShadow: 'none' }}>اطلبه أونلاين أو من أقرب فرع</Line>
   </Stage>
 );
 
