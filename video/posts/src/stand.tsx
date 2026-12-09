@@ -1,6 +1,6 @@
 import React from 'react';
-import { AbsoluteFill } from 'remotion';
-import { Box, Line, Logo, Spark } from './kit';
+import { AbsoluteFill, Img } from 'remotion';
+import { Box, img, Line, Logo, Spark } from './kit';
 import { C, F } from './theme';
 
 // NFC review stand, A6 + 3mm bleed (111x154mm). Canvas 656x910 css px, rendered at 2x = 1312x1820 (~300dpi).
@@ -62,7 +62,8 @@ export const Stand: React.FC = () => {
       <div style={{ position: 'absolute', left: PX, top: PY, width: PW2, height: PH2, background: C.cream, borderRadius: 34, zIndex: 9,
         boxShadow: '0 24px 40px rgba(50,0,0,.45)', border: `5px solid ${C.mustard}` }} />
       <div style={{ position: 'absolute', left: SW2 / 2 - 1, top: PY + 30, width: 0, height: PH2 - 60, borderLeft: '3px dashed #d8c9bb', zIndex: 10 }} />
-      <div style={{ position: 'absolute', left: qrX, top: qrY, width: qrS, height: qrS, background: '#fff', borderRadius: 18, zIndex: 11, boxShadow: '0 0 0 3px #eadfd4' }} />
+      <div style={{ position: 'absolute', left: qrX, top: qrY, width: qrS, height: qrS, background: '#fff', borderRadius: 18, zIndex: 11, boxShadow: '0 0 0 3px #eadfd4', padding: 8, boxSizing: 'border-box' }}>
+        <Img src={img('brand/review-qr.png')} style={{ width: '100%', height: '100%' }} /></div>
       <TapTarget cx={tapX + 0} cy={tapY} />
       <div style={{ position: 'absolute', left: SW2 / 2 - 30, top: tapY - 30, width: 60, height: 60, borderRadius: 30, background: C.mustard, color: C.red, zIndex: 14,
         display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F.fun, fontSize: 32, border: '4px solid #fff' }}><span style={{ marginTop: -4 }}>أو</span></div>
@@ -103,7 +104,8 @@ export const Stand2: React.FC = () => {
           <div style={{ position: 'absolute', top: 54, left: 0, width: '100%', display: 'flex', justifyContent: 'center', gap: 4 }}>
             {[0, 1, 2, 3, 4].map(i => <Star key={i} s={36} />)}
           </div>
-          <div style={{ position: 'absolute', left: (FW - BZ * 2 - qr) / 2, top: 112, width: qr, height: qr, borderRadius: 14, boxShadow: '0 0 0 3px #f0e6dc' }} />
+          <div style={{ position: 'absolute', left: (FW - BZ * 2 - qr) / 2, top: 112, width: qr, height: qr, borderRadius: 14, boxShadow: '0 0 0 3px #f0e6dc', padding: 6, boxSizing: 'border-box' }}>
+            <Img src={img('brand/review-qr.png')} style={{ width: '100%', height: '100%' }} /></div>
           <div style={{ position: 'absolute', bottom: 22, left: 0, width: '100%', textAlign: 'center', color: C.red, fontWeight: 900, fontSize: 22 }}>امسح الكود بالكاميرا</div>
         </div>
       </div>
