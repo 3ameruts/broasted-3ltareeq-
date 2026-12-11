@@ -150,3 +150,47 @@ export const Jumaa2: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+// v3: Friday morning: warm sunrise over a city-and-mosque skyline, bold modern type
+const Skyline: React.FC<{ y: number; color: string }> = ({ y, color }) => {
+  const b: [number, number, number][] = [[0, 150, 90], [80, 210, 70], [140, 170, 100], [230, 120, 60], [600, 140, 80], [670, 230, 60], [720, 170, 110], [820, 260, 70], [880, 150, 100], [970, 200, 110]];
+  return (
+    <svg width={W} height={H - y + 40} style={{ position: 'absolute', left: 0, top: y - 40, zIndex: 6 }}>
+      <g fill={color} transform="translate(0 40)">
+        {b.map(([x, h, w], i) => <rect key={i} x={x} y={360 - h} width={w} height={h + 2000} />)}
+        {/* mosque in the middle */}
+        <path d="M330 360 V260 Q330 170 450 150 Q570 170 570 260 V360Z" />
+        <rect x="444" y="118" width="12" height="36" rx="4" />
+        <path d="M285 360 V120 L300 92 L315 120 V360Z" /><rect x="280" y="160" width="40" height="10" rx="4" />
+        <path d="M585 360 V120 L600 92 L615 120 V360Z" /><rect x="580" y="160" width="40" height="10" rx="4" />
+        <rect x="0" y="355" width={W} height="2000" />
+      </g>
+      {[[100, 240], [190, 260], [760, 230], [900, 270], [1000, 250]].map(([x, yy], i) =>
+        <rect key={i} x={x} y={yy + 40} width={14} height={20} fill={GOLD} opacity={0.75} />)}
+    </svg>
+  );
+};
+const Bird: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => (
+  <svg viewBox="0 0 40 16" width={40 * s} height={16 * s} style={{ position: 'absolute', left: x, top: y, zIndex: 5 }}>
+    <path d="M2 10 Q11 0 20 9 Q29 0 38 10" fill="none" stroke={C.redDeep} strokeWidth="3" strokeLinecap="round" />
+  </svg>
+);
+export const Jumaa3: React.FC = () => (
+  <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', fontFamily: F.head,
+    background: `linear-gradient(180deg, ${C.redLo} 0%, ${C.red} 30%, #D9361A 58%, #F08A2E 72%, ${C.mustard} 80%)` }}>
+    <div style={{ position: 'absolute', left: W / 2 - 300, top: 1040, width: 600, height: 600, borderRadius: 300, zIndex: 2,
+      background: 'radial-gradient(circle, #FFF4D6 0%, #FFE09A 45%, rgba(250,182,76,0) 72%)' }} />
+    <div style={{ position: 'absolute', left: W / 2 - 170, top: 1170, width: 340, height: 340, borderRadius: 170, background: '#FFE7AE', zIndex: 3, opacity: 0.95 }} />
+    <Bird x={250} y={1130} s={1.8} /><Bird x={350} y={1080} s={1.2} /><Bird x={720} y={1150} s={1.5} /><Bird x={650} y={1095} s={1.0} />
+    <Skyline y={1330} color="#4a0306" />
+    <div style={{ position: 'absolute', left: 0, top: 300, width: W, textAlign: 'center', zIndex: 10, lineHeight: 1 }}>
+      <div style={{ fontFamily: F.fun, fontSize: 250, color: '#fff', textShadow: '0 10px 0 rgba(90,0,4,.35)' }}>جمعة</div>
+      <div style={{ fontFamily: F.fun, fontSize: 210, color: C.mustard, marginTop: 10, textShadow: '0 10px 0 rgba(90,0,4,.35)' }}>مباركة</div>
+    </div>
+    <div style={{ position: 'absolute', left: 0, top: 860, width: W, display: 'flex', justifyContent: 'center', zIndex: 10 }}>
+      <div style={{ color: '#fff', fontWeight: 700, fontSize: 40, padding: '10px 40px 16px', border: '3px solid rgba(255,255,255,.7)', borderRadius: 60, textAlign: 'center', lineHeight: 1.5 }}>
+        لا تنسوا سورة الكهف<br />والصلاة على النبي ﷺ</div>
+    </div>
+    <Logo y={1590} w={260} x={(W - 260) / 2} />
+  </AbsoluteFill>
+);
