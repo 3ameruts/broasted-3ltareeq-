@@ -214,7 +214,7 @@ export const Jumaa4: React.FC = () => {
         <div style={{ position: 'absolute', inset: 16, borderRadius: 46, border: `2px solid ${GOLD2}`, opacity: 0.6 }} />
       </div>
       <div style={{ position: 'absolute', left: 0, top: CY + 56, width: W, display: 'flex', justifyContent: 'center', zIndex: 9 }}>
-        <div style={{ background: C.red, color: GOLD, fontFamily: AMIRI, fontWeight: 700, fontSize: 38, padding: '2px 38px 10px', borderRadius: 40 }}>صباح الجمعة</div>
+        <div style={{ background: C.red, color: GOLD, fontFamily: AMIRI, fontWeight: 700, fontSize: 38, padding: '2px 38px 10px', borderRadius: 40 }}>يوم الجمعة</div>
       </div>
       <div style={{ position: 'absolute', left: 0, top: CY + 120, width: W, textAlign: 'center', zIndex: 9, fontFamily: RUQAA, fontWeight: 700, color: C.red, lineHeight: 1.05,
         textShadow: `0 7px 0 ${GOLD}` }}>
