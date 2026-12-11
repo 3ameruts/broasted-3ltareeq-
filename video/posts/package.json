@@ -12,6 +12,8 @@
     "vo": "/root/.studio/bin/python audio/vo_clean.py audio/vo/ptt2_48.wav audio/vo/ptt2_clean.wav && VOFX=1 /root/.studio/bin/python audio/mix.py && /root/.studio/bin/python audio/vo3_mix.py && ffmpeg -y -i out/online-order-launch.mp4 -i public/audio-vo.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest out/online-order-launch-vo.mp4"
   },
   "dependencies": {
+    "@fontsource/amiri": "^5.3.1",
+    "@fontsource/aref-ruqaa": "^5.3.1",
     "@fontsource/cairo": "^5.3.0",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
     "@fontsource/lalezar": "^5.3.0",
