@@ -194,3 +194,42 @@ export const Jumaa3: React.FC = () => (
     <Logo y={1590} w={260} x={(W - 260) / 2} />
   </AbsoluteFill>
 );
+
+// v4: v3's sunrise skyline + v2's cream card and Ruqaa calligraphy
+export const Jumaa4: React.FC = () => {
+  const CX = 110, CY = 250, CW = W - 220, CH = 790;
+  return (
+    <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', fontFamily: F.head,
+      background: `linear-gradient(180deg, ${C.redLo} 0%, ${C.red} 30%, #D9361A 58%, #F08A2E 72%, ${C.mustard} 80%)` }}>
+      <Khatam cx={W / 2} cy={CY + 40} r={360} color={GOLD} sw={3} op={0.35} />
+      <Khatam cx={60} cy={1080} r={140} color={GOLD} sw={2} op={0.3} />
+      <Khatam cx={W - 50} cy={980} r={110} color={GOLD} sw={2} op={0.3} />
+      <div style={{ position: 'absolute', left: W / 2 - 300, top: 1040, width: 600, height: 600, borderRadius: 300, zIndex: 2,
+        background: 'radial-gradient(circle, #FFF4D6 0%, #FFE09A 45%, rgba(250,182,76,0) 72%)' }} />
+      <div style={{ position: 'absolute', left: W / 2 - 170, top: 1170, width: 340, height: 340, borderRadius: 170, background: '#FFE7AE', zIndex: 3, opacity: 0.95 }} />
+      <Bird x={250} y={1130} s={1.8} /><Bird x={350} y={1080} s={1.2} /><Bird x={720} y={1150} s={1.5} /><Bird x={650} y={1095} s={1.0} />
+      <Skyline y={1330} color="#4a0306" />
+      <div style={{ position: 'absolute', left: CX, top: CY, width: CW, height: CH, background: C.cream, borderRadius: 60, zIndex: 8,
+        boxShadow: '0 40px 70px rgba(40,0,0,.45)', border: `6px solid ${GOLD}` }}>
+        <div style={{ position: 'absolute', inset: 16, borderRadius: 46, border: `2px solid ${GOLD2}`, opacity: 0.6 }} />
+      </div>
+      <div style={{ position: 'absolute', left: 0, top: CY + 56, width: W, display: 'flex', justifyContent: 'center', zIndex: 9 }}>
+        <div style={{ background: C.red, color: GOLD, fontFamily: AMIRI, fontWeight: 700, fontSize: 38, padding: '2px 38px 10px', borderRadius: 40 }}>صباح الجمعة</div>
+      </div>
+      <div style={{ position: 'absolute', left: 0, top: CY + 120, width: W, textAlign: 'center', zIndex: 9, fontFamily: RUQAA, fontWeight: 700, color: C.red, lineHeight: 1.05,
+        textShadow: `0 7px 0 ${GOLD}` }}>
+        <div style={{ fontSize: 215 }}>جمعة</div>
+        <div style={{ fontSize: 180, marginTop: -30 }}>مباركة</div>
+      </div>
+      <div style={{ position: 'absolute', left: (W - 400) / 2, top: CY + 560, width: 400, display: 'flex', alignItems: 'center', gap: 14, zIndex: 9 }}>
+        <div style={{ flex: 1, height: 3, background: `linear-gradient(90deg, transparent, ${GOLD2})` }} />
+        <div style={{ width: 16, height: 16, background: GOLD2, transform: 'rotate(45deg)' }} />
+        <div style={{ flex: 1, height: 3, background: `linear-gradient(90deg, ${GOLD2}, transparent)` }} />
+      </div>
+      <div style={{ position: 'absolute', left: CX + 50, top: CY + 598, width: CW - 100, textAlign: 'center', zIndex: 9, color: C.ink, fontFamily: AMIRI, fontWeight: 700, fontSize: 46, lineHeight: 1.5 }}>
+        جعلها الله جمعة خير وبركة<br />عليكم وعلى أحبابكم
+      </div>
+      <Logo y={1590} w={260} x={(W - 260) / 2} />
+    </AbsoluteFill>
+  );
+};
