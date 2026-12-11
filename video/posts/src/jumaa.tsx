@@ -89,3 +89,64 @@ export const Jumaa: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+// v2: modern, not Ramadan: cream card, gold eight-point rosette, mosque line art, salawat
+const Khatam: React.FC<{ cx: number; cy: number; r: number; color: string; sw: number; op?: number }> = ({ cx, cy, r, color, sw, op = 1 }) => (
+  <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0, opacity: op }}>
+    <g fill="none" stroke={color} strokeWidth={sw} strokeLinejoin="round">
+      <rect x={cx - r} y={cy - r} width={r * 2} height={r * 2} />
+      <rect x={cx - r} y={cy - r} width={r * 2} height={r * 2} transform={`rotate(45 ${cx} ${cy})`} />
+      <circle cx={cx} cy={cy} r={r * 0.62} />
+      <rect x={cx - r * .62} y={cy - r * .62} width={r * 1.24} height={r * 1.24} transform={`rotate(22.5 ${cx} ${cy})`} />
+      <rect x={cx - r * .62} y={cy - r * .62} width={r * 1.24} height={r * 1.24} transform={`rotate(67.5 ${cx} ${cy})`} />
+    </g>
+  </svg>
+);
+const Mosque: React.FC<{ w: number; color: string }> = ({ w, color }) => (
+  <svg viewBox="0 0 500 200" width={w} height={w * 0.4}>
+    <g fill={color}>
+      <path d="M150 200 V120 Q150 40 250 20 Q350 40 350 120 V200Z" />
+      <rect x="244" y="0" width="12" height="24" rx="4" />
+      <path d="M70 200 V70 L82 50 L94 70 V200Z" /><rect x="66" y="96" width="32" height="8" rx="3" />
+      <path d="M406 200 V70 L418 50 L430 70 V200Z" /><rect x="402" y="96" width="32" height="8" rx="3" />
+      <path d="M110 200 V150 Q110 128 132 122 Q150 128 150 150 V200Z" opacity=".75" />
+      <path d="M350 200 V150 Q350 128 368 122 Q390 128 390 150 V200Z" opacity=".75" />
+      <rect x="0" y="194" width="500" height="6" rx="3" />
+    </g>
+    <path d="M232 200 V150 Q232 132 250 128 Q268 132 268 150 V200Z" fill={C.cream} />
+  </svg>
+);
+export const Jumaa2: React.FC = () => {
+  const CX = 100, CY = 430, CW = W - 200, CH = 1060;
+  return (
+    <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', fontFamily: F.head,
+      background: `linear-gradient(160deg, ${C.redHi} 0%, ${C.red} 45%, ${C.redLo} 100%)` }}>
+      <div style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 60px, transparent 60px 160px)' }} />
+      <Khatam cx={W / 2} cy={CY + 10} r={330} color={GOLD} sw={3} op={0.55} />
+      <Khatam cx={W - 60} cy={H - 260} r={240} color={GOLD} sw={2} op={0.25} />
+      <Khatam cx={70} cy={260} r={150} color={GOLD} sw={2} op={0.3} />
+      <div style={{ position: 'absolute', left: CX, top: CY, width: CW, height: CH, background: C.cream, borderRadius: 60, zIndex: 5,
+        boxShadow: '0 40px 80px rgba(40,0,0,.45)', border: `6px solid ${GOLD}` }}>
+        <div style={{ position: 'absolute', inset: 18, borderRadius: 46, border: `2px solid ${GOLD2}`, opacity: 0.6 }} />
+      </div>
+      <div style={{ position: 'absolute', left: 0, top: CY + 70, width: W, display: 'flex', justifyContent: 'center', zIndex: 8 }}>
+        <div style={{ background: C.red, color: GOLD, fontFamily: AMIRI, fontWeight: 700, fontSize: 40, padding: '4px 40px 12px', borderRadius: 40 }}>يوم الجمعة</div>
+      </div>
+      <div style={{ position: 'absolute', left: 0, top: CY + 150, width: W, textAlign: 'center', zIndex: 8, fontFamily: RUQAA, fontWeight: 700, color: C.red, lineHeight: 1.05,
+        textShadow: `0 8px 0 ${GOLD}` }}>
+        <div style={{ fontSize: 240 }}>جمعة</div>
+        <div style={{ fontSize: 200, marginTop: -30 }}>مباركة</div>
+      </div>
+      <div style={{ position: 'absolute', left: (W - 420) / 2, top: CY + 640, width: 420, display: 'flex', alignItems: 'center', gap: 14, zIndex: 8 }}>
+        <div style={{ flex: 1, height: 3, background: `linear-gradient(90deg, transparent, ${GOLD2})` }} />
+        <div style={{ width: 16, height: 16, background: GOLD2, transform: 'rotate(45deg)' }} />
+        <div style={{ flex: 1, height: 3, background: `linear-gradient(90deg, ${GOLD2}, transparent)` }} />
+      </div>
+      <div style={{ position: 'absolute', left: CX + 60, top: CY + 680, width: CW - 120, textAlign: 'center', zIndex: 8, color: C.ink, fontFamily: AMIRI, fontWeight: 700, fontSize: 48, lineHeight: 1.55 }}>
+        اللهم صلِّ وسلّم وبارك<br />على نبيّنا محمد
+      </div>
+      <div style={{ position: 'absolute', left: (W - 520) / 2, top: CY + CH - 26 - 208, zIndex: 8, opacity: 0.9 }}><Mosque w={520} color={C.red} /></div>
+      <Logo y={1560} w={250} x={(W - 250) / 2} />
+    </AbsoluteFill>
+  );
+};
