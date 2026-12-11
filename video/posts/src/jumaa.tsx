@@ -197,7 +197,7 @@ export const Jumaa3: React.FC = () => (
 
 // v4: v3's sunrise skyline + v2's cream card and Ruqaa calligraphy
 export const Jumaa4: React.FC = () => {
-  const CX = 110, CY = 250, CW = W - 220, CH = 790;
+  const CX = 100, CY = 250, CW = W - 200, CH = 850;
   return (
     <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', fontFamily: F.head,
       background: `linear-gradient(180deg, ${C.redLo} 0%, ${C.red} 30%, #D9361A 58%, #F08A2E 72%, ${C.mustard} 80%)` }}>
@@ -226,8 +226,8 @@ export const Jumaa4: React.FC = () => {
         <div style={{ width: 16, height: 16, background: GOLD2, transform: 'rotate(45deg)' }} />
         <div style={{ flex: 1, height: 3, background: `linear-gradient(90deg, ${GOLD2}, transparent)` }} />
       </div>
-      <div style={{ position: 'absolute', left: CX + 50, top: CY + 598, width: CW - 100, textAlign: 'center', zIndex: 9, color: C.ink, fontFamily: AMIRI, fontWeight: 700, fontSize: 46, lineHeight: 1.5 }}>
-        جعلها الله جمعة خير وبركة<br />عليكم وعلى أحبابكم
+      <div style={{ position: 'absolute', left: CX + 50, top: CY + 595, width: CW - 100, textAlign: 'center', zIndex: 9, color: C.ink, fontFamily: AMIRI, fontWeight: 700, fontSize: 40, lineHeight: 1.55 }}>
+        <span style={{ color: C.red }}>اللهم صلِّ وسلّم وبارك على نبيّنا محمد</span><br />اللهم بارك لنا في جمعتنا<br />واغفر لنا ولوالدينا وارزقنا من فضلك
       </div>
       <Logo y={1590} w={260} x={(W - 260) / 2} />
     </AbsoluteFill>
