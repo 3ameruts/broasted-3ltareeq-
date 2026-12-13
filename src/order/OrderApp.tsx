@@ -47,7 +47,13 @@ export default function OrderApp() {
   const [reorder, setReorder] = useState<string | null>(null);
   const cart = useCart();
 
-  const load = useCallback(() => { setLoadError(false); loadStore().then(setStore).catch(() => setLoadError(true)); }, []);
+  // never wait forever on a slow or stuck connection (in-app browsers): after 20 seconds offer «جرّب مرة ثانية»
+  const load = useCallback(() => {
+    setLoadError(false);
+    let late = false;
+    const t = setTimeout(() => { late = true; setLoadError(true); }, 20000);
+    loadStore().then(s => { clearTimeout(t); setStore(s); if (late) setLoadError(false); }).catch(() => { clearTimeout(t); setLoadError(true); });
+  }, []);
   useEffect(load, [load]);
   useEffect(() => watchStore(
     () => reloadAvailability().then(u => setStore(s => s && { ...s, unavailable: u })),

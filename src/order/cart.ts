@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { uid } from './ui/browser';
 import { piecesOf, spiceText, type Spice } from './spice';
 
 export type CartOption = { id: string; name: string; price: number; qty: number };
@@ -22,7 +23,7 @@ export function useCart() {
   const add = useCallback((l: Omit<CartLine, 'key'>) => setLines(cur => {
     const s = sig(l); const i = cur.findIndex(x => sig(x) === s);
     if (i >= 0) return cur.map((x, j) => (j === i ? { ...x, qty: Math.min(20, x.qty + l.qty) } : x));
-    return [...cur, { ...l, key: crypto.randomUUID() }];
+    return [...cur, { ...l, key: uid() }];
   }), []);
   const setQty = useCallback((key: string, qty: number) => setLines(cur => cur.map(x => (x.key === key ? { ...x, qty } : x))), []);
   const remove = useCallback((key: string) => setLines(cur => cur.filter(x => x.key !== key)), []);

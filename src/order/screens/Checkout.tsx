@@ -8,6 +8,8 @@ import type { Mode } from './BranchPicker';
 import { Button } from '../ui/button';
 import { Field, Input, Textarea } from '../ui/field';
 import { cn } from '../ui/cn';
+import { position } from '../../lib/geo';
+import { session, uid } from '../ui/browser';
 
 type Customer = { name: string; phone: string; area: string; street: string; building: string; floor: string; landmark: string };
 const EMPTY: Customer = { name: '', phone: '', area: '', street: '', building: '', floor: '', landmark: '' };
@@ -46,10 +48,8 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
   const set = (k: keyof Customer) => (e: React.ChangeEvent<HTMLInputElement>) => setC(p => ({ ...p, [k]: e.target.value }));
 
   const shareLocation = () => {
-    if (!('geolocation' in navigator)) return setLocState('error');
     setLocState('busy');
-    navigator.geolocation.getCurrentPosition(p => { setLoc({ lat: p.coords.latitude, lng: p.coords.longitude }); setLocState('idle'); },
-      () => setLocState('error'), { enableHighAccuracy: true, timeout: 12000 });
+    position().then(p => { setLoc(p); setLocState('idle'); }, () => setLocState('error'));
   };
 
   const validate = () => {
@@ -81,8 +81,8 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
     // every order is confirmed with a WhatsApp code to the number on it
     const myPass = pass.current && pass.current.phone === normPhone(c.phone) ? pass.current.device : undefined;
     if (requireOtp && !myPass) { setChecking(true); return; }
-    let key = sessionStorage.getItem(ATTEMPT);
-    if (!key) { key = crypto.randomUUID(); sessionStorage.setItem(ATTEMPT, key); }
+    let key = session.get(ATTEMPT);
+    if (!key) { key = uid(); session.set(ATTEMPT, key); }
     const payload: OrderPayload = {
       idempotency_key: key, branch_id: branchId, type: mode, name: c.name.trim(), phone: c.phone, pay_method: pay,
       change_for: pay === 'cash' ? change : null, note: note.trim() || undefined,
@@ -99,12 +99,12 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
       try {
         const r = await createOrder(payload);
         if (r.ok) {
-          sessionStorage.removeItem(ATTEMPT); pass.current = null;
+          session.remove(ATTEMPT); pass.current = null;
           rememberOrder({ token: r.token, number: r.number, phone: normPhone(c.phone) ?? c.phone, at: Date.now(),
             lines: cart.lines.map(l => ({ item_id: l.item_id, qty: l.qty, note: l.note, spice: l.spice, hot: l.hot, options: l.options.map(o => ({ id: o.id, qty: o.qty })) })) });
           onPlaced(r.token); return;
         }
-        sessionStorage.removeItem(ATTEMPT);
+        session.remove(ATTEMPT);
         setState('idle');
         setOpenToken(r.error === 'open_order' ? latestOrder(c.phone)?.token ?? null : null);
         if (r.error === 'verify_phone') { pass.current = null; setChecking(true); }
