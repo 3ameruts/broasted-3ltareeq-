@@ -275,17 +275,19 @@ export const P08: React.FC = () => (
 );
 
 // 9 — pick your hero: three sandwiches face off, each card says what really sets it apart
-type Hero = { name: string; src: string; bread: string; sauce: string; extra: string; alwaysHot?: boolean };
+type Hero = { name: string; src: string; bread: string; sauce: string; extra: string; heat: 'hot' | 'mild' | 'both' };
 const Info: React.FC<{ l: string; v: string }> = ({ l, v }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, padding: '6px 2px', borderBottom: '2px dashed #e3d8cd', fontSize: 23, whiteSpace: 'nowrap' }}>
     <span style={{ color: '#8a7f84', fontWeight: 700 }}>{l}</span><span style={{ color: C.ink, fontWeight: 900 }}>{v}</span>
   </div>
 );
-const Heat: React.FC<{ hot?: boolean }> = ({ hot }) => (
+const Heat: React.FC<{ heat: Hero['heat'] }> = ({ heat }) => (
   <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center' }}>
-    {hot
+    {heat === 'hot'
       ? <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#E8410F', color: '#fff', borderRadius: 40, padding: '4px 20px 8px', fontWeight: 900, fontSize: 28 }}>
           <Flame size={24} color={C.mustard} inner="#fff" />حار وبس<Flame size={24} color={C.mustard} inner="#fff" /></div>
+      : heat === 'mild'
+      ? <div style={{ display: 'flex', alignItems: 'center', borderRadius: 40, border: `3px solid ${C.red}`, color: C.red, background: '#fff', padding: '3px 24px 7px', fontWeight: 900, fontSize: 28 }}>عادي وبس</div>
       : <div style={{ display: 'flex', borderRadius: 40, overflow: 'hidden', border: `3px solid ${C.red}`, fontWeight: 900, fontSize: 26 }}>
           <div style={{ background: C.red, color: '#fff', padding: '3px 18px 7px', display: 'flex', alignItems: 'center', gap: 6 }}><Flame size={20} color={C.mustard} inner="#fff" />حار</div>
           <div style={{ color: C.red, padding: '3px 18px 7px' }}>أو عادي</div></div>}
@@ -300,7 +302,7 @@ const Card: React.FC<{ h: Hero; x: number; y: number; w: number; z: number; star
       <div style={{ textAlign: 'center', fontFamily: F.fun, fontSize: star ? 50 : 44, color: C.red, margin: '12px 0 4px', whiteSpace: 'nowrap' }}>{h.name}</div>
       <div style={{ padding: '0 8px 8px' }}>
         <Info l="الخبز" v={h.bread} /><Info l="الصوص" v={h.sauce} /><Info l="المميز" v={h.extra} />
-        <Heat hot={h.alwaysHot} />
+        <Heat heat={h.heat} />
       </div>
     </div>
   </Abs>
@@ -309,9 +311,9 @@ const VS: React.FC<{ x: number; y: number }> = ({ x, y }) => (
   <div style={{ position: 'absolute', left: x - 50, top: y - 50, width: 100, height: 100, borderRadius: 50, background: C.white, color: C.red, zIndex: 40,
     display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F.num, fontWeight: 900, fontSize: 44, boxShadow: '0 12px 24px rgba(50,0,0,.45)', border: `6px solid ${C.mustard}`, direction: 'ltr' }}>VS</div>
 );
-const RANCH: Hero = { name: 'تشكن رانش', src: 'food/sw-ranch.webp', bread: 'برغر', sauce: 'رانش', extra: 'تيركي + جبنة' };
-const DYNA: Hero = { name: 'تشكن دايناميت', src: 'food/sw-dynamite.webp', bread: 'برغر', sauce: 'دايناميت', extra: 'هالبينو + مخلل', alwaysHot: true };
-const TOAST: Hero = { name: 'تشكن توست', src: 'food/sw-toast.webp', bread: 'توست', sauce: 'صوص + تشيز', extra: 'كول سلو' };
+const RANCH: Hero = { name: 'تشكن رانش', src: 'food/sw-ranch.webp', bread: 'برغر', sauce: 'رانش', extra: 'تيركي + جبنة', heat: 'mild' };
+const DYNA: Hero = { name: 'تشكن دايناميت', src: 'food/sw-dynamite.webp', bread: 'برغر', sauce: 'دايناميت', extra: 'هالبينو + مخلل', heat: 'hot' };
+const TOAST: Hero = { name: 'تشكن توست', src: 'food/sw-toast.webp', bread: 'توست', sauce: 'صوص + تشيز', extra: 'كول سلو', heat: 'both' };
 export const P09: React.FC = () => (
   <Stage>
     <Rays cx={540} cy={820} op={0.06} />
