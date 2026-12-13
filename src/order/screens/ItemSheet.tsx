@@ -13,9 +13,9 @@ import { cn } from '../ui/cn';
 export type Addons = { sauces: Item[]; cheese: Item | null };
 
 // Item details: hot or regular (or split for big meals), sauces (each +price), cheese slice for sandwiches, a note and the quantity
-export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd, askSpice, split }: {
+export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd, askSpice, fixedSpice, split }: {
   item: Item | null; category: Category | null; addons: Addons; unavailable: (id: string) => boolean;
-  onClose: () => void; onAdd: (qty: number, options: CartOption[], note: string, spice?: Spice, hot?: number) => void; askSpice?: boolean;
+  onClose: () => void; onAdd: (qty: number, options: CartOption[], note: string, spice?: Spice, hot?: number) => void; askSpice?: boolean; fixedSpice?: 'regular' | 'hot' | null;
   split?: { pieces: number; step: number } | null;
 }) {
   const [qty, setQty] = useState(1);
@@ -59,6 +59,11 @@ export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd,
             {item.contents && <p className="mt-1 leading-relaxed text-soft">{item.contents}</p>}
           </div>
 
+          {fixedSpice && (
+            <p className="rounded-2xl bg-white px-4 py-3 font-bold shadow-[0_0_0_2px_var(--color-line)]">
+              {fixedSpice === 'hot' ? 'هالساندويش بيجي حار 🌶️ بس' : 'هالساندويش بيجي عادي بس'}
+            </p>
+          )}
           {askSpice && (
             <div id="spice-choice" className="flex flex-col gap-2">
               <p className={cn('flex items-center gap-2 font-bold', needSpice && 'text-brand-deep')}>

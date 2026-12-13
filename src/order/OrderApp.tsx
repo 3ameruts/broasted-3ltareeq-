@@ -4,7 +4,7 @@ import { ShoppingBag } from 'lucide-react';
 import type { Category, Item } from '../lib/types';
 import { useCart, usePersisted } from './cart';
 import { addonsFor, branchPaused, hourLabel, hoursOpen, isUnavailable, FINAL_STATUSES, getOrder, lastOrder, latestOrder, loadStore, markOrderDone, orderFor, money, reloadAvailability, reloadBranches, watchStore, type Store } from './data';
-import { splitFor } from './spice';
+import { fixedSpice, splitFor } from './spice';
 import { BranchPicker, type Mode } from './screens/BranchPicker';
 import { BranchChip, Menu } from './screens/Menu';
 import { ItemSheet } from './screens/ItemSheet';
@@ -84,7 +84,7 @@ export default function OrderApp() {
         const x = find(o.id);
         return x && !unavailable(x.item.id) ? [{ id: x.item.id, name: x.item.name, price: x.item.price, qty: o.qty }] : [];
       });
-      cart.add({ item_id: f.item.id, name: f.item.name, price: f.item.price, image: f.item.image || f.cat.image, qty: l.qty, options, note: l.note, spice: l.spice, hot: l.spice === 'mixed' ? l.hot : undefined });
+      cart.add({ item_id: f.item.id, name: f.item.name, price: f.item.price, image: f.item.image || f.cat.image, qty: l.qty, options, note: l.note, spice: (l.spice && fixedSpice(f.item.name)) || l.spice, hot: l.spice === 'mixed' && !fixedSpice(f.item.name) ? l.hot : undefined });
     }
     toast.success(missing.length ? `رجّعنا طلبك للسلة، بس في إشي مش متوفر هسّا: ${missing.join('، ')}` : 'رجّعنا طلبك للسلة بأسعار اليوم. راجعه وكمّل', { duration: 4000 });
     setCartOpen(true);
@@ -146,11 +146,14 @@ export default function OrderApp() {
     if (!canOrder) return toast(closedNote);
     setSheet({ item, cat });
   };
-  const askSpice = (cat: Category) => (s.spice_categories ?? []).includes(cat.id);
+  const spiceCat = (cat: Category) => (s.spice_categories ?? []).includes(cat.id);
+  // ranch comes regular only, dynamite hot only: no question, the fixed choice goes with the order
+  const fixed = (item: Item, cat: Category) => (spiceCat(cat) ? fixedSpice(item.name) : null);
+  const askSpice = (item: Item, cat: Category) => spiceCat(cat) && !fixed(item, cat);
   const quickAdd = (item: Item, cat: Category) => {
     if (!canOrder) return toast(closedNote);
-    if (askSpice(cat)) return setSheet({ item, cat });  // hot or regular has to be chosen first
-    cart.add({ item_id: item.id, name: item.name, price: item.price, image: item.image || cat.image, qty: 1, options: [], note: '' });
+    if (askSpice(item, cat)) return setSheet({ item, cat });  // hot or regular has to be chosen first
+    cart.add({ item_id: item.id, name: item.name, price: item.price, image: item.image || cat.image, qty: 1, options: [], note: '', spice: fixed(item, cat) ?? undefined });
     toast.success(`تمت إضافة ${item.name}`, { duration: 1500 });
   };
 
@@ -184,10 +187,10 @@ export default function OrderApp() {
 
       <ItemSheet item={sheet?.item ?? null} category={sheet?.cat ?? null}
         addons={sheet ? addonsFor(sheet.cat, store.content, s) : { sauces: [], cheese: null }} unavailable={unavailable}
-        onClose={() => setSheet(null)} askSpice={!!sheet && askSpice(sheet.cat)} split={sheet ? splitFor(s.spice_split, sheet.cat.id, sheet.item.name) : null}
+        onClose={() => setSheet(null)} askSpice={!!sheet && askSpice(sheet.item, sheet.cat)} fixedSpice={sheet ? fixed(sheet.item, sheet.cat) : null} split={sheet ? splitFor(s.spice_split, sheet.cat.id, sheet.item.name) : null}
         onAdd={(qty, options, note, spice, hot) => {
           if (!sheet) return;
-          cart.add({ item_id: sheet.item.id, name: sheet.item.name, price: sheet.item.price, image: sheet.item.image || sheet.cat.image, qty, options, note: note.trim(), spice, hot });
+          cart.add({ item_id: sheet.item.id, name: sheet.item.name, price: sheet.item.price, image: sheet.item.image || sheet.cat.image, qty, options, note: note.trim(), spice: fixed(sheet.item, sheet.cat) ?? spice, hot });
           toast.success(`تمت إضافة ${sheet.item.name}`, { duration: 1500 });
           setSheet(null);
         }} />

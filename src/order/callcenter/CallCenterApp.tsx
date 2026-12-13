@@ -10,7 +10,7 @@ import { Input } from '../ui/field';
 import { Sheet } from '../ui/drawer';
 import { cn } from '../ui/cn';
 import { splitLine } from '../split';
-import { spiceText, splitFor, type Spice, type SplitRules } from '../spice';
+import { fixedSpice, spiceText, splitFor, type Spice, type SplitRules } from '../spice';
 import { SplitBadges } from '../ui/split-badges';
 
 // Call center: every agent sees new online orders from all branches with a sound and a notification,
@@ -647,7 +647,7 @@ function EditOrder({ o, menu, onClose, onSaved }: { o: CcOrder; menu: MenuInfo; 
             <div key={l.key} className="flex flex-col gap-2 rounded-2xl bg-paper p-3">
               <div className="flex items-center gap-2">
                 <span className="flex-1 font-bold">{l.name}</span>
-                {spiceCats.includes(byId(l.item_id)?.cat ?? '') && !splitFor(menu.split, byId(l.item_id)?.cat ?? '', l.name) && (
+                {spiceCats.includes(byId(l.item_id)?.cat ?? '') && !fixedSpice(l.name) && !splitFor(menu.split, byId(l.item_id)?.cat ?? '', l.name) && (
                   <button className={cn('h-9 rounded-full px-3 text-sm font-bold', l.spice === 'hot' ? 'bg-brand text-white' : 'bg-white')}
                     onClick={() => upd(l.key, x => ({ ...x, spice: x.spice === 'hot' ? 'regular' : 'hot' }))}>{l.spice === 'hot' ? 'حار 🌶️' : 'عادي'}</button>
                 )}
@@ -694,7 +694,7 @@ function EditOrder({ o, menu, onClose, onSaved }: { o: CcOrder; menu: MenuInfo; 
         <div className="flex flex-col gap-2">
           <Input value={find} onChange={e => setFind(e.target.value)} placeholder="+ زيد صنف: اكتب اسمه…" />
           {results.map(i => (
-            <button key={i.id} onClick={() => { setLines(ls => [...ls, { key: crypto.randomUUID(), item_id: i.id, name: i.name, price: i.price, qty: 1, note: '', spice: spiceCats.includes(i.cat) ? 'regular' : null, options: [] }]); setFind(''); }}
+            <button key={i.id} onClick={() => { setLines(ls => [...ls, { key: crypto.randomUUID(), item_id: i.id, name: i.name, price: i.price, qty: 1, note: '', spice: spiceCats.includes(i.cat) ? fixedSpice(i.name) ?? 'regular' : null, options: [] }]); setFind(''); }}
               className="flex min-h-11 items-center justify-between rounded-xl bg-white px-3 text-start shadow-[0_0_0_2px_var(--color-line)]">
               <span className="font-semibold">{i.name}</span><span className="num text-sm text-soft">{money(i.price)}</span>
             </button>

@@ -9,6 +9,13 @@ export const DEFAULT_SPLIT: SplitRules = { broasted: { step: 4, min: 12 }, tende
 // «وجبة 12 قطعة بروستد» → 12, «وجبة 8 قطع تندر» → 8, anything else → 0
 export const piecesOf = (name: string) => Number(/([0-9]+)\s*(?:قطعة|قطع)/.exec(name)?.[1] ?? 0);
 
+// sandwiches that come one way only: the customer isn't asked, the kitchen still sees it on the ticket
+export function fixedSpice(name: string): 'regular' | 'hot' | null {
+  if (/دا?ينا?ما?يت|دينامايت/.test(name)) return 'hot';
+  if (/تشكن\s*رانش/.test(name)) return 'regular';
+  return null;
+}
+
 // how this item can be split, or null when it is all-hot or all-regular only (or the database doesn't split yet)
 export function splitFor(rules: SplitRules | null | undefined, categoryId: string, name: string) {
   const r = rules?.[categoryId], pieces = piecesOf(name);
