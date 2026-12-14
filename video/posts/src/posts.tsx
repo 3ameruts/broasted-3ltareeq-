@@ -357,66 +357,102 @@ export const P10: React.FC = () => (
 );
 
 
-// 11 — every road leads here: a highway sign, a speed sign and the road running into the meal
+// 11 — every road leads here: the road runs straight to our 12-piece bucket, signs on the way
 const GREEN = '#0E6B3A';
+const HZ = 1015;  // where the road meets the bucket
 const Road: React.FC = () => (
   <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 3 }}>
     <defs>
       <linearGradient id="asph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3a3436" /><stop offset="1" stopColor="#1e1a1b" /></linearGradient>
     </defs>
-    <path d="M480 720 L600 720 L1080 1350 L0 1350 Z" fill="url(#asph)" />
-    <path d="M480 720 L0 1350" stroke="#fff" strokeWidth="10" opacity=".85" />
-    <path d="M600 720 L1080 1350" stroke="#fff" strokeWidth="10" opacity=".85" />
-    {[0, 1, 2, 3, 4].map(i => {
-      const t0 = [0, .13, .3, .52, .78][i], t1 = t0 + [.07, .1, .13, .16, .2][i];
-      const y0 = 720 + 630 * t0, y1 = 720 + 630 * t1, w0 = 5 + 30 * t0, w1 = 5 + 30 * t1;
+    <path d={`M400 ${HZ} L680 ${HZ} L1080 1350 L0 1350 Z`} fill="url(#asph)" />
+    <path d={`M400 ${HZ} L0 1350`} stroke="#fff" strokeWidth="9" opacity=".85" />
+    <path d={`M680 ${HZ} L1080 1350`} stroke="#fff" strokeWidth="9" opacity=".85" />
+    {[0, .2, .45, .75].map((t0, i) => {
+      const t1 = t0 + [.1, .13, .16, .2][i], h = 1350 - HZ;
+      const y0 = HZ + h * t0, y1 = HZ + h * t1, w0 = 8 + 26 * t0, w1 = 8 + 26 * t1;
       return <path key={i} d={`M${540 - w0 / 2} ${y0} L${540 + w0 / 2} ${y0} L${540 + w1 / 2} ${y1} L${540 - w1 / 2} ${y1} Z`} fill={C.mustard} />;
     })}
   </svg>
 );
+// our bucket, drawn: red and white stripes, the logo on a white badge, drumsticks piled on top
+const Bucket: React.FC<{ cx: number; base: number }> = ({ cx, base }) => {
+  const tw = 420, bw = 320, h = 340, top = base - h, ry = 34;
+  const L = cx - tw / 2, R = cx + tw / 2, bl = cx - bw / 2, br = cx + bw / 2;
+  const n = 9, stripes = Array.from({ length: n }, (_, k) => {
+    const a = k / n, b = (k + 1) / n, x = (t: number, f: number) => (cx - tw / 2 + tw * f) * (1 - t) + (cx - bw / 2 + bw * f) * t;
+    return k % 2 ? null : <path key={k} d={`M${x(0, a)} ${top} L${x(0, b)} ${top} L${x(1, b)} ${base} L${x(1, a)} ${base} Z`} fill="#fff" />;
+  });
+  const drums = [[-150, -40, -28, 300], [60, -52, 22, 300], [-60, -95, -8, 320], [-180, 10, -50, 260], [150, -5, 44, 270], [10, -20, 4, 290]];
+  return (
+    <>
+      <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 8 }}>
+        <ellipse cx={cx} cy={top} rx={tw / 2} ry={ry} fill="#5a0306" />
+      </svg>
+      {drums.map(([dx, dy, r, w], k) => (
+        <Img key={k} src={img('food/drum17.webp')} style={{ position: 'absolute', left: cx + dx - w / 2, top: top + dy - w * 0.34, width: w, zIndex: 9,
+          transform: `rotate(${r}deg)`, filter: 'drop-shadow(0 10px 12px rgba(40,0,0,.45))' }} />
+      ))}
+      <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 10, filter: 'drop-shadow(0 30px 30px rgba(40,0,0,.55))' }}>
+        <defs>
+          <clipPath id="bk"><path d={`M${L} ${top} A${tw / 2} ${ry} 0 0 0 ${R} ${top} L${br} ${base} A${bw / 2} ${ry * .75} 0 0 1 ${bl} ${base} Z`} /></clipPath>
+          <linearGradient id="bshade" x1="0" x2="1"><stop offset="0" stopColor="#000" stopOpacity=".28" /><stop offset=".3" stopColor="#000" stopOpacity="0" />
+            <stop offset=".7" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".32" /></linearGradient>
+        </defs>
+        <g clipPath="url(#bk)">
+          <rect x={L} y={top - ry} width={tw} height={h + ry * 2} fill={C.red} />
+          {stripes}
+          <rect x={L} y={top - ry} width={tw} height={h + ry * 2} fill="url(#bshade)" />
+        </g>
+        <path d={`M${L} ${top} A${tw / 2} ${ry} 0 0 0 ${R} ${top}`} fill="none" stroke={C.redDeep} strokeWidth="14" />
+      </svg>
+      <div style={{ position: 'absolute', left: cx - 118, top: top + 80, width: 236, height: 236, borderRadius: 118, background: '#fff', zIndex: 11,
+        border: `9px solid ${C.mustard}`, boxShadow: '0 8px 18px rgba(60,0,0,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Img src={img('brand/logo.webp')} style={{ width: 190 }} />
+      </div>
+    </>
+  );
+};
 const HwySign: React.FC = () => (
-  <Abs x={70} y={478} w={590} r={-3} z={25}>
-    <div style={{ background: GREEN, borderRadius: 26, border: '7px solid #fff', boxShadow: '0 0 0 4px ' + GREEN + ', 0 26px 40px rgba(40,0,0,.5)', padding: '16px 28px 20px', color: '#fff', fontFamily: F.head, fontWeight: 900 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+  <Abs x={34} y={470} w={360} r={-4} z={25}>
+    <div style={{ background: GREEN, borderRadius: 20, border: '6px solid #fff', boxShadow: '0 0 0 4px ' + GREEN + ', 0 22px 34px rgba(40,0,0,.5)', padding: '12px 20px 14px', color: '#fff', fontFamily: F.head, fontWeight: 900 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <div>
-          <div style={{ fontSize: 50, lineHeight: 1.1, whiteSpace: 'nowrap' }}>بروستد عالطريق</div>
-          <div style={{ fontSize: 28, opacity: .9, marginTop: 4 }}>سخن · مقرمش · فريش</div>
+          <div style={{ fontSize: 34, lineHeight: 1.15, whiteSpace: 'nowrap' }}>بروستد عالطريق</div>
+          <div style={{ fontSize: 20, opacity: .9, marginTop: 2 }}>سخن · مقرمش · فريش</div>
         </div>
-        <svg width="84" height="84" viewBox="0 0 100 100"><path d="M50 8 L86 46 H62 V92 H38 V46 H14 Z" fill="#fff" /></svg>
+        <svg width="58" height="58" viewBox="0 0 100 100"><path d="M50 8 L86 46 H62 V92 H38 V46 H14 Z" fill="#fff" /></svg>
       </div>
-      <div style={{ height: 4, background: 'rgba(255,255,255,.85)', margin: '12px 0 10px', borderRadius: 2 }} />
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 34 }}>
-        <span>مخرج الجوع</span><span>0 كم</span>
-      </div>
+      <div style={{ height: 3, background: 'rgba(255,255,255,.85)', margin: '9px 0 7px', borderRadius: 2 }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 25 }}><span>مخرج الجوع</span><span>0 كم</span></div>
     </div>
-    <div style={{ position: 'absolute', left: 130, top: '100%', width: 22, height: 120, background: 'linear-gradient(90deg,#8b8f94,#d9dde0,#7c8085)', zIndex: -1 }} />
-    <div style={{ position: 'absolute', right: 130, top: '100%', width: 22, height: 120, background: 'linear-gradient(90deg,#8b8f94,#d9dde0,#7c8085)', zIndex: -1 }} />
+    <div style={{ position: 'absolute', left: 168, top: '100%', width: 18, height: 330, background: 'linear-gradient(90deg,#8b8f94,#d9dde0,#7c8085)', zIndex: -1 }} />
   </Abs>
 );
 const SpeedSign: React.FC = () => (
-  <Abs x={790} y={478} z={24} r={6}>
-    <div style={{ width: 200, height: 200, borderRadius: 100, background: '#fff', border: '21px solid #E21B1B', boxShadow: '0 22px 34px rgba(40,0,0,.5)',
+  <Abs x={846} y={500} z={24} r={6}>
+    <div style={{ width: 176, height: 176, borderRadius: 88, background: '#fff', border: '19px solid #E21B1B', boxShadow: '0 22px 34px rgba(40,0,0,.5)',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: C.ink, fontFamily: F.num, fontWeight: 900 }}>
-      <div style={{ fontSize: 80, lineHeight: .9 }}>12</div>
-      <div style={{ fontSize: 30, fontFamily: F.head }}>قطعة</div>
+      <div style={{ fontSize: 70, lineHeight: .9 }}>12</div>
+      <div style={{ fontSize: 26, fontFamily: F.head }}>قطعة</div>
     </div>
-    <div style={{ position: 'absolute', left: 90, top: 195, width: 20, height: 140, background: 'linear-gradient(90deg,#8b8f94,#d9dde0,#7c8085)', zIndex: -1 }} />
-    <div style={{ position: 'absolute', left: -60, top: 214, width: 320, textAlign: 'center' }}>
-      <span style={{ ...sticker(C.mustard, C.red), fontSize: 27, padding: '4px 16px 8px', display: 'inline-block', whiteSpace: 'nowrap' }}>الحد الأدنى للجوعانين</span>
+    <div style={{ position: 'absolute', left: 79, top: 170, width: 18, height: 330, background: 'linear-gradient(90deg,#8b8f94,#d9dde0,#7c8085)', zIndex: -1 }} />
+    <div style={{ position: 'absolute', left: -70, top: 196, width: 316, textAlign: 'center' }}>
+      <span style={{ ...sticker(C.mustard, C.red), fontSize: 24, padding: '4px 14px 7px', display: 'inline-block', whiteSpace: 'nowrap' }}>الحد الأدنى للجوعانين</span>
     </div>
   </Abs>
 );
 export const P11: React.FC = () => (
-  <Stage glowY={40}>
-    <Rays cx={540} cy={760} op={0.07} />
+  <Stage glowY={55}>
+    <Rays cx={540} cy={800} op={0.08} />
     <Logo />
     <Line y={206} size={92}>كل الطرق بتوصل</Line>
     <Box y={318} size={92} r={-2}>عالطريق!</Box>
     <Road />
     <HwySign />
     <SpeedSign />
-    <Pic src="food/cut16.webp" x={200} y={790} w={680} r={-2} z={30} />
-    <Spark x={110} y={880} s={64} /><Spark x={940} y={900} s={48} color="#fff" />
+    <Bucket cx={540} base={HZ + 20} />
+    <Spark x={300} y={560} s={56} /><Spark x={760} y={600} s={44} color="#fff" /><Spark x={120} y={1080} s={50} />
     <Pill y={1252} />
   </Stage>
 );
