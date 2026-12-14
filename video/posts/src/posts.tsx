@@ -356,5 +356,70 @@ export const P10: React.FC = () => (
   </Stage>
 );
 
-export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10];
+
+// 11 — every road leads here: a highway sign, a speed sign and the road running into the meal
+const GREEN = '#0E6B3A';
+const Road: React.FC = () => (
+  <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 3 }}>
+    <defs>
+      <linearGradient id="asph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3a3436" /><stop offset="1" stopColor="#1e1a1b" /></linearGradient>
+    </defs>
+    <path d="M480 720 L600 720 L1080 1350 L0 1350 Z" fill="url(#asph)" />
+    <path d="M480 720 L0 1350" stroke="#fff" strokeWidth="10" opacity=".85" />
+    <path d="M600 720 L1080 1350" stroke="#fff" strokeWidth="10" opacity=".85" />
+    {[0, 1, 2, 3, 4].map(i => {
+      const t0 = [0, .13, .3, .52, .78][i], t1 = t0 + [.07, .1, .13, .16, .2][i];
+      const y0 = 720 + 630 * t0, y1 = 720 + 630 * t1, w0 = 5 + 30 * t0, w1 = 5 + 30 * t1;
+      return <path key={i} d={`M${540 - w0 / 2} ${y0} L${540 + w0 / 2} ${y0} L${540 + w1 / 2} ${y1} L${540 - w1 / 2} ${y1} Z`} fill={C.mustard} />;
+    })}
+  </svg>
+);
+const HwySign: React.FC = () => (
+  <Abs x={70} y={478} w={590} r={-3} z={25}>
+    <div style={{ background: GREEN, borderRadius: 26, border: '7px solid #fff', boxShadow: '0 0 0 4px ' + GREEN + ', 0 26px 40px rgba(40,0,0,.5)', padding: '16px 28px 20px', color: '#fff', fontFamily: F.head, fontWeight: 900 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <div>
+          <div style={{ fontSize: 50, lineHeight: 1.1, whiteSpace: 'nowrap' }}>بروستد عالطريق</div>
+          <div style={{ fontSize: 28, opacity: .9, marginTop: 4 }}>سخن · مقرمش · فريش</div>
+        </div>
+        <svg width="84" height="84" viewBox="0 0 100 100"><path d="M50 8 L86 46 H62 V92 H38 V46 H14 Z" fill="#fff" /></svg>
+      </div>
+      <div style={{ height: 4, background: 'rgba(255,255,255,.85)', margin: '12px 0 10px', borderRadius: 2 }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 34 }}>
+        <span>مخرج الجوع</span><span>0 كم</span>
+      </div>
+    </div>
+    <div style={{ position: 'absolute', left: 130, top: '100%', width: 22, height: 120, background: 'linear-gradient(90deg,#8b8f94,#d9dde0,#7c8085)', zIndex: -1 }} />
+    <div style={{ position: 'absolute', right: 130, top: '100%', width: 22, height: 120, background: 'linear-gradient(90deg,#8b8f94,#d9dde0,#7c8085)', zIndex: -1 }} />
+  </Abs>
+);
+const SpeedSign: React.FC = () => (
+  <Abs x={790} y={478} z={24} r={6}>
+    <div style={{ width: 200, height: 200, borderRadius: 100, background: '#fff', border: '21px solid #E21B1B', boxShadow: '0 22px 34px rgba(40,0,0,.5)',
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: C.ink, fontFamily: F.num, fontWeight: 900 }}>
+      <div style={{ fontSize: 80, lineHeight: .9 }}>12</div>
+      <div style={{ fontSize: 30, fontFamily: F.head }}>قطعة</div>
+    </div>
+    <div style={{ position: 'absolute', left: 90, top: 195, width: 20, height: 140, background: 'linear-gradient(90deg,#8b8f94,#d9dde0,#7c8085)', zIndex: -1 }} />
+    <div style={{ position: 'absolute', left: -60, top: 214, width: 320, textAlign: 'center' }}>
+      <span style={{ ...sticker(C.mustard, C.red), fontSize: 27, padding: '4px 16px 8px', display: 'inline-block', whiteSpace: 'nowrap' }}>الحد الأدنى للجوعانين</span>
+    </div>
+  </Abs>
+);
+export const P11: React.FC = () => (
+  <Stage glowY={40}>
+    <Rays cx={540} cy={760} op={0.07} />
+    <Logo />
+    <Line y={206} size={92}>كل الطرق بتوصل</Line>
+    <Box y={318} size={92} r={-2}>عالطريق!</Box>
+    <Road />
+    <HwySign />
+    <SpeedSign />
+    <Pic src="food/cut16.webp" x={200} y={790} w={680} r={-2} z={30} />
+    <Spark x={110} y={880} s={64} /><Spark x={940} y={900} s={48} color="#fff" />
+    <Pill y={1252} />
+  </Stage>
+);
+
+export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11];
 export const Blank: React.FC = () => <AbsoluteFill />;
