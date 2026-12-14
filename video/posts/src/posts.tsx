@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, Img } from 'remotion';
+import { AbsoluteFill, Img, useVideoConfig } from 'remotion';
 import { Phone, PW, PH } from './devices';
 import { Abs, Arrow, Box, Burst, Check, Flame, img, Line, Logo, Pic, Pill, Rays, Spark, Squiggle, Stage } from './kit';
 import { C, F, W } from './theme';
@@ -357,17 +357,22 @@ export const P10: React.FC = () => (
 );
 
 
+// a taller canvas (3:4, Instagram's grid) keeps the 4:5 layout centred
+const Mid: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { height } = useVideoConfig();
+  return <AbsoluteFill style={{ transform: `translateY(${(height - 1350) / 2}px)` }}>{children}</AbsoluteFill>;
+};
 // 11 — every road leads here: the road runs to our real 12-piece bucket, road signs on the roadside
 const GREEN = '#0E6B3A';
 const HZ = 985;  // where the road meets the bucket
 const Road: React.FC = () => (
-  <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 3 }}>
+  <svg width={W} height={1500} style={{ position: 'absolute', left: 0, top: 0, zIndex: 3, overflow: 'visible' }}>
     <defs>
       <linearGradient id="asph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3a3436" /><stop offset="1" stopColor="#1e1a1b" /></linearGradient>
     </defs>
-    <path d={`M395 ${HZ} L685 ${HZ} L1080 1350 L0 1350 Z`} fill="url(#asph)" />
-    <path d={`M395 ${HZ} L0 1350`} stroke="#fff" strokeWidth="9" opacity=".85" />
-    <path d={`M685 ${HZ} L1080 1350`} stroke="#fff" strokeWidth="9" opacity=".85" />
+    <path d={`M395 ${HZ} L685 ${HZ} L1150 1500 L-70 1500 Z`} fill="url(#asph)" />
+    <path d={`M395 ${HZ} L-70 1500`} stroke="#fff" strokeWidth="9" opacity=".85" />
+    <path d={`M685 ${HZ} L1150 1500`} stroke="#fff" strokeWidth="9" opacity=".85" />
     {[0, .2, .45, .75].map((t0, i) => {
       const t1 = t0 + [.1, .13, .16, .2][i], h = 1350 - HZ;
       const y0 = HZ + h * t0, y1 = HZ + h * t1, w0 = 8 + 26 * t0, w1 = 8 + 26 * t1;
@@ -405,7 +410,7 @@ const SpeedSign: React.FC = () => (
   </Abs>
 );
 export const P11: React.FC = () => (
-  <Stage glowY={55}>
+  <Stage glowY={55}><Mid>
     <Rays cx={540} cy={720} op={0.1} />
     <div style={{ position: 'absolute', left: 540 - 430, top: 720 - 430, width: 860, height: 860, borderRadius: 430, zIndex: 2,
       background: 'radial-gradient(circle, rgba(255,214,120,.75) 0%, rgba(250,182,76,.45) 32%, rgba(250,182,76,0) 68%)' }} />
@@ -419,6 +424,7 @@ export const P11: React.FC = () => (
       filter: 'drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 18px 26px rgba(40,0,0,.45))' }} />
     <HwySign />
     <SpeedSign />
+  </Mid>
   </Stage>
 );
 
@@ -437,7 +443,7 @@ const Lamp: React.FC<{ color: string; glow: string; label: string; sub: string; 
   </>
 );
 export const P12: React.FC = () => (
-  <Stage glowY={45}>
+  <Stage glowY={45}><Mid>
     <Rays cx={540} cy={620} op={0.07} />
     <Logo />
     <Line y={206} size={100}>إشارة الجوع</Line>
@@ -451,6 +457,7 @@ export const P12: React.FC = () => (
     <Lamp x={210} color="#19B35A" glow="#a6f5c4" label="انطلق!" sub="طلبك جاهز سخن" />
     <Img src={img('food/drum17.webp')} style={{ position: 'absolute', left: 230, top: 950, width: 620, zIndex: 30, transform: 'rotate(-6deg)',
       filter: 'drop-shadow(0 30px 30px rgba(40,0,0,.55))' }} />
+  </Mid>
   </Stage>
 );
 
