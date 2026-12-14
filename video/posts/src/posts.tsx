@@ -422,5 +422,37 @@ export const P11: React.FC = () => (
   </Stage>
 );
 
-export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11];
+// 12 — the hunger traffic light: red = hungry, amber = frying, green = go eat; asks which colour you're on
+const Lamp: React.FC<{ color: string; glow: string; label: string; sub: string; x: number }> = ({ color, glow, label, sub, x }) => (
+  <>
+    <div style={{ position: 'absolute', left: x - 92, top: 530, width: 184, height: 184, borderRadius: 92, zIndex: 22,
+      background: `radial-gradient(circle at 38% 34%, #fff 0%, ${glow} 18%, ${color} 58%, ${color} 100%)`,
+      boxShadow: `0 0 50px 14px ${color}aa, inset 0 -10px 18px rgba(0,0,0,.3)` }} />
+    <div style={{ position: 'absolute', left: x - 92 - 4, top: 512, width: 192, height: 40, borderRadius: '96px 96px 0 0', background: '#1d1a1b', zIndex: 23,
+      boxShadow: '0 6px 8px rgba(0,0,0,.4)' }} />
+    <div style={{ position: 'absolute', left: x - 150, top: 780, width: 300, textAlign: 'center', zIndex: 24, fontFamily: F.head, fontWeight: 900 }}>
+      <div style={{ ...sticker(C.white, C.ink), display: 'inline-block', fontSize: 40, padding: '2px 22px 8px', borderBottom: `8px solid ${color}` }}>{label}</div>
+      <div style={{ color: C.white, fontSize: 30, marginTop: 10, textShadow: '0 3px 0 rgba(90,0,4,.35)' }}>{sub}</div>
+    </div>
+  </>
+);
+export const P12: React.FC = () => (
+  <Stage glowY={45}>
+    <Rays cx={540} cy={620} op={0.07} />
+    <Logo />
+    <Line y={206} size={100}>إشارة الجوع</Line>
+    <Box y={330} size={70} r={-2}>إنت على أي لون هلّق؟</Box>
+    {/* housing */}
+    <div style={{ position: 'absolute', left: 60, top: 490, width: 960, height: 264, borderRadius: 60, zIndex: 20,
+      background: 'linear-gradient(180deg,#3a3537,#1e1a1b)', border: `8px solid ${C.mustard}`, boxShadow: '0 30px 44px rgba(40,0,0,.55)' }} />
+    <div style={{ position: 'absolute', left: 520, top: 754, width: 40, height: 30, background: '#1e1a1b', zIndex: 19 }} />
+    <Lamp x={870} color="#E21B1B" glow="#ff8a7a" label="وقّف!" sub="بطنك بيصوّت" />
+    <Lamp x={540} color="#F5A400" glow="#ffe28a" label="استعد" sub="عم نقلي طلبك" />
+    <Lamp x={210} color="#19B35A" glow="#a6f5c4" label="انطلق!" sub="طلبك جاهز سخن" />
+    <Img src={img('food/drum17.webp')} style={{ position: 'absolute', left: 230, top: 950, width: 620, zIndex: 30, transform: 'rotate(-6deg)',
+      filter: 'drop-shadow(0 30px 30px rgba(40,0,0,.55))' }} />
+  </Stage>
+);
+
+export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12];
 export const Blank: React.FC = () => <AbsoluteFill />;
