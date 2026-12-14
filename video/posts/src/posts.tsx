@@ -419,8 +419,6 @@ export const P11: React.FC = () => (
       filter: 'drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 18px 26px rgba(40,0,0,.45))' }} />
     <HwySign />
     <SpeedSign />
-    <Spark x={250} y={500} s={56} /><Spark x={800} y={520} s={44} color="#fff" /><Spark x={300} y={900} s={40} color="#fff" />
-    <Pill y={1252} />
   </Stage>
 );
 
