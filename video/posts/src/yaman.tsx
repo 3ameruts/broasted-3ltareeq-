@@ -30,7 +30,7 @@ const Pop: React.FC<{ from: number; to: number; x: number; y: number; r: number;
   const out = interpolate(f, [to - 5, to], [1, 0], { extrapolateLeft: 'clamp' });
   return <div style={{ position: 'absolute', left: x, top: y, transform: `rotate(${r}deg) scale(${sIn * out})`, transformOrigin: 'center', direction: 'rtl' }}>{children}</div>;
 };
-const tag = (bg: string, fg: string): React.CSSProperties => ({ background: bg, color: fg, fontFamily: F.head, fontWeight: 900, borderRadius: 22,
+const tag = (bg: string, fg: string): React.CSSProperties => ({ background: bg, color: fg, fontFamily: F.fun, fontWeight: 400, borderRadius: 22,
   boxShadow: '0 14px 28px rgba(0,0,0,.45)', display: 'flex', alignItems: 'center', gap: 14, whiteSpace: 'nowrap' });
 const Stickers: React.FC = () => (
   <>
@@ -66,9 +66,9 @@ const Caption: React.FC = () => {
   if (!c) return null;
   const pop = spring({ frame: f - Math.round(c[0] * FPS), fps, config: { damping: 14, stiffness: 220 } });
   return (
-    <div style={{ position: 'absolute', left: 60, right: 60, top: 1270, display: 'flex', justifyContent: 'center', direction: 'rtl' }}>
-      <div style={{ fontFamily: F.head, fontWeight: 900, fontSize: 66, lineHeight: 1.25, textAlign: 'center', transform: `scale(${0.9 + 0.1 * pop})`, opacity: pop,
-        WebkitTextStroke: '10px rgba(0,0,0,.85)', paintOrder: 'stroke fill', textShadow: '0 6px 14px rgba(0,0,0,.55)' }}>{words(c[2])}</div>
+    <div style={{ position: 'absolute', left: 50, right: 50, top: 1250, display: 'flex', justifyContent: 'center', direction: 'rtl' }}>
+      <div style={{ fontFamily: F.fun, fontWeight: 400, fontSize: 84, lineHeight: 1.3, letterSpacing: 0.5, textAlign: 'center', transform: `scale(${0.85 + 0.15 * pop}) rotate(${(1 - pop) * -3}deg)`, opacity: pop,
+        WebkitTextStroke: '14px #1a0b0c', paintOrder: 'stroke fill', textShadow: '0 8px 0 rgba(0,0,0,.45)' }}>{words(c[2])}</div>
     </div>
   );
 };
@@ -79,8 +79,8 @@ const Hook: React.FC = () => {
   const y = interpolate(f, [4, 14], [-30, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
   return (
     <div style={{ position: 'absolute', top: 250, left: 0, right: 0, display: 'flex', justifyContent: 'center', opacity: o, transform: `translateY(${y}px)`, direction: 'rtl' }}>
-      <div style={{ background: C.mustard, color: C.red, fontFamily: F.head, fontWeight: 900, fontSize: 60, padding: '6px 34px 14px', borderRadius: 18,
-        transform: 'rotate(-2deg)', boxShadow: '0 12px 26px rgba(0,0,0,.4)' }}>من 3 سنين نفس الوجبة… ليش؟</div>
+      <div style={{ background: C.mustard, color: C.red, fontFamily: F.fun, fontWeight: 400, fontSize: 70, padding: '4px 36px 12px', borderRadius: 18,
+        transform: 'rotate(-2deg)', boxShadow: '0 12px 26px rgba(0,0,0,.4)' }}>من 3 سنين نفس الوجبة! ليش؟</div>
     </div>
   );
 };
