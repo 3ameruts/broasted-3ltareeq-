@@ -198,7 +198,7 @@ function Agents({ flash }: { flash: Flash }) {
       <div className="apanel__body">
         {!list ? <p>…</p> : (
           <ul className="aitems">
-            {list.map(a => <AgentRow key={a.user_id} a={a} onSave={patch => update(a, patch)} />)}
+            {list.map(a => <AgentRow key={a.user_id} a={a} flash={flash} onSave={patch => update(a, patch)} />)}
           </ul>
         )}
         <div className="asubpanel">
@@ -215,8 +215,17 @@ function Agents({ flash }: { flash: Flash }) {
   );
 }
 
-function AgentRow({ a, onSave }: { a: Agent; onSave: (patch: Partial<Agent>) => void }) {
+function AgentRow({ a, flash, onSave }: { a: Agent; flash: Flash; onSave: (patch: Partial<Agent>) => void }) {
   const [name, setName] = useState(a.name);
+  const [pw, setPw] = useState('');
+  const setPassword = async () => {
+    if (pw.length < 8) return flash('كلمة السر لازم تكون 8 أحرف أو أكثر', true);
+    const { data, error } = await supabase.rpc('admin_set_agent_password', { p_user: a.user_id, p_password: pw });
+    const r = data as { ok: boolean } | null;
+    if (error || !r?.ok) return flash(error && /function|schema cache/i.test(error.message) ? 'شغّل ملف 25-agent-password.sql أول' : 'ما زبطت', true);
+    setPw('');
+    flash(`تم تغيير كلمة سر ${a.name}`);
+  };
   return (
     <li className="aitem">
       <div className="aitem__head">
@@ -229,6 +238,10 @@ function AgentRow({ a, onSave }: { a: Agent; onSave: (patch: Partial<Agent>) => 
         <label className="afield" style={{ flex: 1 }}><input value={name} onChange={e => setName(e.target.value)} maxLength={40} aria-label="الاسم" /></label>
         {name.trim() !== a.name && <button className="abtn abtn--small" onClick={() => onSave({ name: name.trim() })}>احفظ الاسم</button>}
         <button className={'abtn abtn--small' + (a.active ? ' abtn--danger' : '')} onClick={() => onSave({ active: !a.active })}>{a.active ? 'أوقفه' : 'رجّعه'}</button>
+      </div>
+      <div className="arow">
+        <label className="afield" style={{ flex: 1 }}><input type="password" value={pw} onChange={e => setPw(e.target.value)} placeholder="كلمة سر جديدة (8 أحرف أو أكثر)" autoComplete="new-password" aria-label="كلمة سر جديدة" /></label>
+        <button className="abtn abtn--small" disabled={!pw} onClick={setPassword}>غيّر كلمة السر</button>
       </div>
     </li>
   );
