@@ -171,9 +171,9 @@ function Agents({ flash }: { flash: Flash }) {
       const temp = createClient(import.meta.env.VITE_SUPABASE_URL || 'https://qzglmmkrnasgocuvtkut.supabase.co',
         import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_crkSQ5p2ntixzGDK5WRx6Q_2LAfmZee',
         { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'broasted-agent-signup' } });
-      const { data, error } = await temp.auth.signUp({ email, password: form.password });
+      const { error } = await temp.auth.signUp({ email, password: form.password });
       if (error && !/already/i.test(error.message)) note = ` (ما قدرنا نعمل الحساب: ${error.message})`;
-      else if (data?.user && !data.session) note = '. لازم يأكّد إيميله من الرسالة اللي وصلته قبل أول دخول.';
+      // the admin_add_agent call below confirms the email, so the agent can sign in straight away
     }
     const { data, error } = await supabase.rpc('admin_add_agent', { p_email: email, p_name: name });
     setBusy(false);
