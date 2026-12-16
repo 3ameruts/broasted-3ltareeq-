@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, ChevronLeft, Gift, LogOut, Pencil, Star, Trash2, UserRound } from 'lucide-react';
-import { KIND, dateAr, deleteAccount, logout, nextReward, orderPoints, pickReward, pickedReward, progress, pts, refreshMe, updateName, useAccount,
+import { KIND, dateAr, deleteAccount, fmt, logout, nextReward, orderPoints, pickReward, pickedReward, progress, pts, refreshMe, updateName, useAccount,
   type LedgerRow, type Me, type OrderPoints, type Reward } from '../account';
 import { normPhone } from '../data';
 import { PhoneCheck } from './PhoneCheck';
@@ -18,9 +18,9 @@ export function AccountPill({ loyalty, onOpen }: { loyalty: boolean; onOpen: () 
   if (!account && !loyalty) return null;
   const showPoints = !!account && (me?.enabled ?? loyalty);
   return (
-    <button onClick={onOpen} aria-label={account ? (showPoints && me ? `حسابي، عندك ${me.points} ${pts(me.points)}` : 'حسابي') : 'تسجيل الدخول'}
+    <button onClick={onOpen} aria-label={account ? (showPoints && me ? `حسابي، عندك ${fmt(me.points)} ${pts(me.points)}` : 'حسابي') : 'تسجيل الدخول'}
       className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-3 text-sm font-bold text-white transition-colors hover:bg-white/25 active:scale-[0.98]">
-      {showPoints ? <><Star size={18} className="fill-mustard text-mustard" /><span className="num">{me ? me.points : '…'}</span></>
+      {showPoints ? <><Star size={18} className="fill-mustard text-mustard" /><span className="num">{me ? fmt(me.points) : '…'}</span></>
         : account ? <UserRound size={20} /> : <><UserRound size={18} />دخول</>}
     </button>
   );
@@ -42,7 +42,7 @@ const goal = (m: Me) => {
   if (!m.rewards.length) return 'المكافآت جاية قريباً';
   if (!next) return `صار فيك تاخد أي مكافأة 🎉`;
   const left = next.points - m.points;
-  return ready.length ? `معك مكافأة جاهزة · ضايلك ${left} ${pts(left)} لـ${next.title}` : `ضايلك ${left} ${pts(left)} لـ${next.title}`;
+  return ready.length ? `معك مكافأة جاهزة · ضايلك ${fmt(left)} ${pts(left)} لـ${next.title}` : `ضايلك ${fmt(left)} ${pts(left)} لـ${next.title}`;
 };
 
 // menu: the points card (signed in) or a short invite (signed out)
@@ -54,7 +54,7 @@ export function PointsCard({ loyalty, rate, onOpen }: { loyalty: boolean; rate: 
       <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mustard/25"><Star size={22} className="fill-mustard text-mustard" /></span>
       <span className="min-w-0 flex-1">
         <b className="block">اجمع نقاط على كل طلب</b>
-        <span className="text-sm text-soft">كل دينار = {rate === 1 ? 'نقطة' : `${rate} ${pts(rate)}`}، وبدّلها بأكل ببلاش. سجّل دخول برقمك.</span>
+        <span className="text-sm text-soft">كل دينار = {rate === 1 ? 'نقطة' : `${fmt(rate)} ${pts(rate)}`}، وبدّلها بأكل ببلاش. سجّل دخول برقمك.</span>
       </span>
       <ChevronLeft size={20} className="shrink-0 text-soft" />
     </button>
@@ -65,12 +65,12 @@ export function PointsCard({ loyalty, rate, onOpen }: { loyalty: boolean; rate: 
       <span className="flex items-center justify-between gap-3">
         <span>
           <span className="block text-sm text-white/70">{me.name ? `أهلين ${me.name.split(' ')[0]}، رصيدك` : 'رصيدك'}</span>
-          <span className="flex items-baseline gap-1.5"><b className="num font-display text-4xl leading-tight text-mustard">{me.points}</b><span className="font-bold">{pts(me.points)}</span></span>
+          <span className="flex items-baseline gap-1.5"><b className="num font-display text-4xl leading-tight text-mustard">{fmt(me.points)}</b><span className="font-bold">{pts(me.points)}</span></span>
         </span>
         <span className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-sm font-bold">المكافآت <ChevronLeft size={16} /></span>
       </span>
       <Road value={progress(me)} className="mt-3" />
-      <span className="mt-2 block text-sm font-semibold text-white/85">{goal(me)}{me.pending > 0 && <> · <span className="num">+{me.pending}</span> بالطريق</>}</span>
+      <span className="mt-2 block text-sm font-semibold text-white/85">{goal(me)}{me.pending > 0 && <> · <span className="num">+{fmt(me.pending)}</span> بالطريق</>}</span>
     </button>
   );
 }
@@ -128,13 +128,13 @@ function AccountBody({ me, imageFor, canUse, onUsed }: { me: Me; imageFor?: Imag
           <p className="text-sm text-white/70">{me.enabled ? 'رصيد نقاطك' : 'حسابك'}</p>
           {me.enabled ? (
             <>
-              <p className="flex items-baseline gap-2"><b className="num font-display text-6xl leading-none text-mustard">{me.points}</b><span className="text-lg font-bold">{pts(me.points)}</span></p>
+              <p className="flex items-baseline gap-2"><b className="num font-display text-6xl leading-none text-mustard">{fmt(me.points)}</b><span className="text-lg font-bold">{pts(me.points)}</span></p>
               <Road value={progress(me)} className="mt-4" />
               <p className="mt-2 text-sm font-semibold text-white/85">{goal(me)}</p>
               <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
-                {me.pending > 0 && <span className="rounded-full bg-mustard px-2.5 py-1 text-ink"><span className="num">+{me.pending}</span> بالطريق لما يوصلك طلبك</span>}
+                {me.pending > 0 && <span className="rounded-full bg-mustard px-2.5 py-1 text-ink"><span className="num">+{fmt(me.pending)}</span> بالطريق لما يوصلك طلبك</span>}
                 {me.expires_at && <span className="rounded-full bg-white/10 px-2.5 py-1">صالحة لحد {dateAr(me.expires_at)}</span>}
-                <span className="rounded-full bg-white/10 px-2.5 py-1">كسبت <span className="num">{me.earned}</span> {pts(me.earned)} لهلأ</span>
+                <span className="rounded-full bg-white/10 px-2.5 py-1">كسبت <span className="num">{fmt(me.earned)}</span> {pts(me.earned)} لهلأ</span>
               </div>
             </>
           ) : <p className="mt-1 font-bold">برنامج النقاط رح يبلّش قريباً، وحسابك جاهز.</p>}
@@ -182,11 +182,11 @@ function RewardRow({ r, points, image, picked, canUse, onUse, onCancel }: { r: R
       </div>
       <div className="min-w-0 flex-1">
         <p className="font-bold leading-snug">{r.title}</p>
-        <p className="mt-0.5 flex items-center gap-1 text-sm font-bold text-brand-deep"><Star size={14} className="fill-mustard text-mustard" /><span className="num">{r.points}</span> {pts(r.points)}</p>
+        <p className="mt-0.5 flex items-center gap-1 text-sm font-bold text-brand-deep"><Star size={14} className="fill-mustard text-mustard" /><span className="num">{fmt(r.points)}</span> {pts(r.points)}</p>
         {!ready && (
           <div className="mt-1.5 flex items-center gap-2">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-paper"><div className="h-full rounded-full bg-mustard" style={{ width: `${Math.max(4, (points / r.points) * 100)}%` }} /></div>
-            <span className="shrink-0 text-xs text-soft">ضايلك <span className="num">{left}</span></span>
+            <span className="shrink-0 text-xs text-soft">ضايلك <span className="num">{fmt(left)}</span></span>
           </div>
         )}
       </div>
@@ -199,7 +199,7 @@ function RewardRow({ r, points, image, picked, canUse, onUse, onCancel }: { r: R
 
 function HowItWorks({ me }: { me: Me }) {
   const steps = [
-    ['اطلب', `كل دينار من سعر الأكل = ${me.rate === 1 ? 'نقطة' : `${me.rate} ${pts(me.rate)}`}`],
+    ['اطلب', `كل دينار من سعر الأكل = ${me.rate === 1 ? 'نقطة' : `${fmt(me.rate)} ${pts(me.rate)}`}`],
     ['اجمع', 'النقاط بتنضاف لما تستلم طلبك'],
     ['كُل ببلاش', 'اختار مكافأتك وبتنضاف لطلبك الجاي'],
   ];
@@ -235,7 +235,7 @@ function History({ rows }: { rows: LedgerRow[] }) {
               <span className="block truncate text-sm font-bold">{title}</span>
               <span className="block text-xs text-soft">{h.number ? <>طلب <span className="num">#{h.number}</span> · </> : null}{dateAr(h.at, true)}</span>
             </span>
-            <b className={cn('num shrink-0', plus ? 'text-emerald-700' : 'text-brand-deep')}>{plus ? '+' : '−'}{Math.abs(h.points)}</b>
+            <b className={cn('num shrink-0', plus ? 'text-emerald-700' : 'text-brand-deep')}>{plus ? '+' : '−'}{fmt(Math.abs(h.points))}</b>
           </li>
         );
       })}
@@ -280,7 +280,7 @@ function AccountSettings({ me }: { me: Me }) {
           <button className="flex items-center justify-center gap-1 text-sm font-bold text-soft" onClick={() => setConfirmDelete(true)}><Trash2 size={14} /> احذف حسابي</button>
         ) : (
           <div className="flex flex-col gap-2 rounded-2xl bg-brand/5 p-3" role="alert">
-            <p className="text-sm font-bold text-brand-deep">متأكد؟ رح تنمسح نقاطك ({me.points}) واسمك، وما بترجع.</p>
+            <p className="text-sm font-bold text-brand-deep">متأكد؟ رح تنمسح نقاطك ({fmt(me.points)}) واسمك، وما بترجع.</p>
             <div className="grid grid-cols-2 gap-2">
               <Button size="sm" onClick={async () => { setBusy(true); const ok = await deleteAccount(); setBusy(false); toast(ok ? 'تم حذف حسابك' : 'ما زبط، جرّب مرة ثانية.'); }} disabled={busy}>آه، احذفه</Button>
               <Button size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>لا، رجوع</Button>
@@ -308,8 +308,8 @@ export function OrderPointsCard({ token, status, onOpen }: { token: string; stat
         <p className="flex items-center gap-3">
           <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', p.state === 'added' ? 'bg-mustard text-ink' : 'bg-white/10 text-mustard')}><Star size={20} className="fill-current" /></span>
           <span>{p.state === 'added'
-            ? <><b>تم إضافة <span className="num">{p.points}</span> {pts(p.points)} لرصيدك</b> 🎉</>
-            : <><b>رح تكسب <span className="num">{p.points}</span> {pts(p.points)}</b><span className="block text-sm text-white/75">بتنضاف لرصيدك لما تستلم طلبك</span></>}</span>
+            ? <><b>تم إضافة <span className="num">{fmt(p.points)}</span> {pts(p.points)} لرصيدك</b> 🎉</>
+            : <><b>رح تكسب <span className="num">{fmt(p.points)}</span> {pts(p.points)}</b><span className="block text-sm text-white/75">بتنضاف لرصيدك لما تستلم طلبك</span></>}</span>
         </p>
       )}
       {p.reward && (

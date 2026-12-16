@@ -111,6 +111,8 @@ export const KIND: Record<LedgerKind, string> = {
   earn: 'نقاط طلب', redeem: 'مكافأة', refund: 'رجعت نقاط المكافأة', reverse: 'تعديل طلب',
   adjust: 'من الإدارة', expire: 'انتهت الصلاحية', welcome: 'هدية ترحيب',
 };
+// 1600 → «1,600»
+export const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 export const pts = (n: number) => (Math.abs(n) === 1 ? 'نقطة' : Math.abs(n) === 2 ? 'نقطتين' : Math.abs(n) <= 10 ? 'نقاط' : 'نقطة');
 export const dateAr = (iso: string, withTime = false) =>
   new Intl.DateTimeFormat('ar-JO-u-nu-latn', { timeZone: 'Asia/Amman', day: 'numeric', month: 'long', ...(withTime ? { hour: 'numeric', minute: '2-digit' } : {}) }).format(new Date(iso));

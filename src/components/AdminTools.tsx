@@ -351,9 +351,9 @@ function Loyalty({ flash }: { flash: Flash }) {
           <p className="asub"><strong>الإعدادات</strong></p>
           <label className="acheck"><input type="checkbox" checked={form.enabled} onChange={e => setForm({ ...form, enabled: e.target.checked })} /> النقاط شغّالة للزباين</label>
           <div className="agrid">
-            <label className="afield"><span className="afield__label">نقاط لكل دينار</span><input type="number" min={0} max={100} step={0.5} value={form.rate} onChange={num('rate')} /><span className="afield__hint">على سعر الأكل بدون التوصيل</span></label>
+            <label className="afield"><span className="afield__label">نقاط لكل دينار</span><input type="number" min={0} max={100} step={1} value={form.rate} onChange={num('rate')} /><span className="afield__hint">على سعر الأكل بدون التوصيل</span></label>
             <label className="afield"><span className="afield__label">صلاحية النقاط (يوم)</span><input type="number" min={0} max={3650} value={form.expiry_days} onChange={num('expiry_days')} /><span className="afield__hint">من آخر حركة على الحساب. 0 = ما بتنتهي</span></label>
-            <label className="afield"><span className="afield__label">هدية ترحيب (نقاط)</span><input type="number" min={0} max={1000} value={form.welcome} onChange={num('welcome')} /><span className="afield__hint">لأول دخول برقم جديد. 0 = بدون</span></label>
+            <label className="afield"><span className="afield__label">هدية ترحيب (نقاط)</span><input type="number" min={0} max={100000} value={form.welcome} onChange={num('welcome')} /><span className="afield__hint">لأول دخول برقم جديد. 0 = بدون</span></label>
           </div>
           <label className="acheck"><input type="checkbox" checked={form.remember_login} onChange={e => setForm({ ...form, remember_login: e.target.checked })} /> الزبون المسجّل دخول من زمان ما بيحتاج كود مع الطلب</label>
           <span className="afield__hint">إذا مطفية: اللي لسا داخل بكود بيطلب بدون كود ثاني (أول طلب)، واللي داخل من زيارة قبل بدو كود وقت الطلب.</span>

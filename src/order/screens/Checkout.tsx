@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Banknote, Gift, LocateFixed, MapPin, Smartphone, Star } from 'lucide-react';
 import { spiceLabel, usePersisted, type Cart } from '../cart';
 import { createOrder, ERRORS, imgUrl, latestOrder, money, normPhone, rememberOrder, zoneFee, type OrderPayload, type Settings, type Zone } from '../data';
-import { openAccount, pickReward, pickedReward, pts, refreshMe, useAccount } from '../account';
+import { fmt, openAccount, pickReward, pickedReward, pts, refreshMe, useAccount } from '../account';
 import { fixedSpice } from '../spice';
 import type { Content } from '../../lib/types';
 import { PhoneCheck } from './PhoneCheck';
@@ -189,7 +189,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         <section className="flex flex-col gap-3">
           <div className="flex items-end justify-between gap-2">
             <h2 className="text-lg font-bold">استعمل نقاطك</h2>
-            <span className="flex items-center gap-1 text-sm font-bold text-soft"><Star size={14} className="fill-mustard text-mustard" />رصيدك <span className="num">{me!.points}</span></span>
+            <span className="flex items-center gap-1 text-sm font-bold text-soft"><Star size={14} className="fill-mustard text-mustard" />رصيدك <span className="num">{fmt(me!.points)}</span></span>
           </div>
           <div className="flex flex-col gap-2" role="radiogroup" aria-label="المكافأة">
             {rewards.map(r => {
@@ -206,7 +206,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
                   </span>
                   <span className="min-w-0 flex-1">
                     <b className="block leading-snug">{r.title}</b>
-                    <span className="text-sm text-soft">{out ? 'خالص هسّا بهالفرع' : short ? `ضايلك ${r.points - me!.points} ${pts(r.points - me!.points)}` : <><span className="num">{r.points}</span> {pts(r.points)}</>}</span>
+                    <span className="text-sm text-soft">{out ? 'خالص هسّا بهالفرع' : short ? `ضايلك ${fmt(r.points - me!.points)} ${pts(r.points - me!.points)}` : <><span className="num">{fmt(r.points)}</span> {pts(r.points)}</>}</span>
                   </span>
                   <span className={cn('grid size-6 shrink-0 place-items-center rounded-full border-2', on ? 'border-brand-deep bg-brand-deep' : 'border-line')}>{on && <span className="size-2 rounded-full bg-white" />}</span>
                 </button>
@@ -332,7 +332,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         {earn > 0 && (
           <p className="mt-3 flex items-center gap-2 rounded-xl bg-mustard/20 px-3 py-2 text-sm font-semibold">
             <Star size={16} className="shrink-0 fill-mustard text-mustard" />
-            <span>رح تكسب <span className="num">{earn}</span> {pts(earn)} على هالطلب{reward ? <> · رصيدك بعد المكافأة <span className="num">{me!.points - reward.points}</span></> : null}</span>
+            <span>رح تكسب <span className="num">{fmt(earn)}</span> {pts(earn)} على هالطلب{reward ? <> · رصيدك بعد المكافأة <span className="num">{fmt(me!.points - reward.points)}</span></> : null}</span>
           </p>
         )}
       </section>

@@ -11,7 +11,7 @@
 alter table public.order_settings add column if not exists loyalty_enabled boolean not null default false;
 alter table public.order_settings add column if not exists loyalty_rate numeric(6, 2) not null default 1 check (loyalty_rate between 0 and 100);
 alter table public.order_settings add column if not exists loyalty_expiry_days int not null default 90 check (loyalty_expiry_days between 0 and 3650);
-alter table public.order_settings add column if not exists loyalty_welcome int not null default 0 check (loyalty_welcome between 0 and 1000);
+alter table public.order_settings add column if not exists loyalty_welcome int not null default 0 check (loyalty_welcome between 0 and 100000);
 -- الزبون المسجّل دخول ما بيحتاج كود لكل طلب (إذا طفّيتها: الكود بيرجع مع كل طلب، والحساب والنقاط بيضلوا شغالين)
 alter table public.order_settings add column if not exists remember_login boolean not null default true;
 
@@ -34,7 +34,7 @@ create table if not exists public.loyalty_rewards (
   id int generated always as identity primary key,
   item_id text not null,
   title text not null check (char_length(title) between 2 and 60),
-  points int not null check (points between 1 and 100000),
+  points int not null check (points between 1 and 1000000),
   active boolean not null default true,
   sort int not null default 0,
   created_at timestamptz not null default now()
@@ -454,7 +454,7 @@ returns jsonb language plpgsql volatile security definer set search_path = publi
 begin
   if not public.is_admin() then raise exception 'not_allowed' using errcode = '42501'; end if;
   if p_rate is null or p_rate not between 0 and 100 or p_expiry is null or p_expiry not between 0 and 3650
-     or p_welcome is null or p_welcome not between 0 and 1000 then
+     or p_welcome is null or p_welcome not between 0 and 100000 then
     return jsonb_build_object('ok', false, 'error', 'bad_value');
   end if;
   update public.order_settings set loyalty_enabled = coalesce(p_enabled, false), loyalty_rate = p_rate, loyalty_expiry_days = p_expiry,
@@ -510,7 +510,7 @@ declare v_phone text := public.normalize_phone(p_phone); v_bal int;
 begin
   if not public.is_admin() then raise exception 'not_allowed' using errcode = '42501'; end if;
   if v_phone is null then return jsonb_build_object('ok', false, 'error', 'bad_phone'); end if;
-  if p_points is null or p_points = 0 or abs(p_points) > 10000 then return jsonb_build_object('ok', false, 'error', 'bad_points'); end if;
+  if p_points is null or p_points = 0 or abs(p_points) > 1000000 then return jsonb_build_object('ok', false, 'error', 'bad_points'); end if;
   if char_length(btrim(coalesce(p_note, ''))) not between 2 and 120 then return jsonb_build_object('ok', false, 'error', 'bad_note'); end if;
   insert into public.customers (phone) values (v_phone) on conflict (phone) do nothing;
   v_bal := public.loyalty_balance(v_phone);
