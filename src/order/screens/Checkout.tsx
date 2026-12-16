@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Banknote, LocateFixed, MapPin, Smartphone } from 'lucide-react';
+import { ArrowRight, Banknote, Gift, LocateFixed, MapPin, Smartphone, Star } from 'lucide-react';
 import { spiceLabel, usePersisted, type Cart } from '../cart';
-import { createOrder, ERRORS, latestOrder, money, normPhone, rememberOrder, zoneFee, type OrderPayload, type Zone } from '../data';
+import { createOrder, ERRORS, imgUrl, latestOrder, money, normPhone, rememberOrder, zoneFee, type OrderPayload, type Settings, type Zone } from '../data';
+import { openAccount, pickReward, pickedReward, pts, refreshMe, useAccount } from '../account';
+import { fixedSpice } from '../spice';
+import type { Content } from '../../lib/types';
 import { PhoneCheck } from './PhoneCheck';
 import { ZonePicker } from './ZonePicker';
 import type { Mode } from './BranchPicker';
@@ -18,12 +21,27 @@ const phoneOk = (p: string) => /^07[789]\d{7}$/.test(p.replace(/\D/g, '').replac
 
 // Checkout: details, address (manual, location optional), pay at receipt. One idempotency key per attempt,
 // kept until the order is confirmed, so a double tap or a retry after a dropped connection never makes two orders.
-export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBack, onPlaced, onTrack, onUnavailable, contactPhone, requireOtp, zones = [] }: {
+export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBack, onPlaced, onTrack, onUnavailable, contactPhone, requireOtp, zones = [], content, settings, unavailable }: {
   cart: Cart; branchId: string; branchName: string; mode: Mode; onModeChange: (m: Mode) => void; onBack: () => void;
   onPlaced: (token: string) => void; onTrack: (token: string) => void; onUnavailable: (names: string[]) => void; contactPhone: string; requireOtp?: boolean;
-  zones?: Zone[];
+  zones?: Zone[]; content: Content; settings: Settings; unavailable: (itemId: string) => boolean;
 }) {
   const [c, setC] = usePersisted<Customer>('broasted-order-customer-v1', EMPTY);
+  // signed in: the number and name come from the account, the login stands in for the WhatsApp code, and the points can be used
+  const { account, me } = useAccount();
+  useEffect(() => { if (account) setC(p => ({ ...p, phone: p.phone || account.phone, name: p.name || account.name || '' })); }, [account?.phone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const samePhone = !!account && normPhone(c.phone) === account.phone;
+  const loyalty = !!settings.loyalty_enabled && me?.enabled !== false;
+  const earn = loyalty ? Math.floor(cart.total * Number(settings.loyalty_rate ?? 1)) : 0;
+  const [rewardId, setRewardId] = useState<number | null>(pickedReward);
+  const [rewardSpice, setRewardSpice] = useState<'regular' | 'hot'>('regular');
+  const itemOf = (id: string) => { for (const cat of content.categories) { const i = cat.items.find(x => x.id === id); if (i) return { item: i, cat }; } return null; };
+  const rewards = loyalty && samePhone && me ? [...me.rewards].sort((a, b) => a.points - b.points) : [];
+  const reward = rewards.find(r => r.id === rewardId && me!.points >= r.points && !unavailable(r.item_id)) ?? null;
+  const rewardItem = reward ? itemOf(reward.item_id) : null;
+  const rewardFixed = rewardItem ? fixedSpice(rewardItem.item.name) : null;
+  const rewardAsks = !!rewardItem && (settings.spice_categories ?? []).includes(rewardItem.cat.id);
+  const choose = (id: number | null) => { setRewardId(id); pickReward(id); };
   const [note, setNote] = useState('');
   const [pay, setPay] = useState<'cash' | 'cliq'>('cash');
   const [change, setChange] = useState<number | null>(null);
@@ -80,7 +98,8 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
     if (state === 'sending' || state === 'checking' || !validate()) return;
     // every order is confirmed with a WhatsApp code to the number on it
     const myPass = pass.current && pass.current.phone === normPhone(c.phone) ? pass.current.device : undefined;
-    if (requireOtp && !myPass) { setChecking(true); return; }
+    const loggedIn = samePhone && settings.remember_login !== false;
+    if (requireOtp && !myPass && !loggedIn) { setChecking(true); return; }
     let key = session.get(ATTEMPT);
     if (!key) { key = uid(); session.set(ATTEMPT, key); }
     const payload: OrderPayload = {
@@ -89,6 +108,8 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
       address: mode === 'delivery' ? { area: c.area, street: c.street, building: c.building, floor: c.floor, landmark: c.landmark } : undefined,
       location: mode === 'delivery' ? loc : null,
       device: myPass,
+      session: samePhone ? account!.session : undefined,
+      reward: reward ? { id: reward.id, spice: rewardAsks ? (rewardFixed ?? rewardSpice) : undefined } : undefined,
       zone_id: picked ? picked.id : undefined,
       items: cart.lines.map(l => ({ item_id: l.item_id, qty: l.qty, note: l.note || undefined, spice: l.spice, hot: l.spice === 'mixed' ? l.hot : undefined, options: l.options.map(o => ({ id: o.id, qty: o.qty })) })),
     };
@@ -100,6 +121,8 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         const r = await createOrder(payload);
         if (r.ok) {
           session.remove(ATTEMPT); pass.current = null;
+          if (reward) pickReward(null);
+          refreshMe();
           rememberOrder({ token: r.token, number: r.number, phone: normPhone(c.phone) ?? c.phone, at: Date.now(),
             lines: cart.lines.map(l => ({ item_id: l.item_id, qty: l.qty, note: l.note, spice: l.spice, hot: l.hot, options: l.options.map(o => ({ id: o.id, qty: o.qty })) })) });
           onPlaced(r.token); return;
@@ -107,7 +130,8 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         session.remove(ATTEMPT);
         setState('idle');
         setOpenToken(r.error === 'open_order' ? latestOrder(c.phone)?.token ?? null : null);
-        if (r.error === 'verify_phone') { pass.current = null; setChecking(true); }
+        if (r.error === 'verify_phone') { pass.current = null; refreshMe(); setChecking(true); }
+        else if (r.error.startsWith('reward_')) { refreshMe(); if (r.error !== 'reward_login') choose(null); setMessage(ERRORS[r.error] ?? ERRORS.reward_gone); }
         else if (r.error === 'unavailable') { onUnavailable(r.items ?? []); setMessage(`${ERRORS.unavailable} ${(r.items ?? []).join('، ')}`); }
         else if (r.error === 'bad_phone' || r.error === 'bad_name' || r.error === 'bad_address') { setMessage(ERRORS[r.error]); validate(); }
         else if (r.error === 'open_order' && r.number) setMessage(openOrderText(r));
@@ -149,11 +173,57 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         <Field id="f-name" label="الاسم" error={errors.name}>
           <Input id="f-name" autoComplete="name" value={c.name} onChange={set('name')} invalid={!!errors.name} maxLength={60} />
         </Field>
-        <Field id="f-phone" label="رقم الجوال" hint="الفرع ممكن يتصل يأكد الطلب." error={errors.phone}>
+        <Field id="f-phone" label="رقم الجوال" hint={samePhone ? 'مسجّل دخول بهالرقم، ما بتحتاج كود.' : 'الفرع ممكن يتصل يأكد الطلب.'} error={errors.phone}>
           <Input id="f-phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="text-right" placeholder="07XXXXXXXX"
             value={c.phone} onChange={set('phone')} invalid={!!errors.phone} maxLength={16} />
         </Field>
+        {loyalty && !account && (
+          <button onClick={openAccount} className="flex items-center gap-2 rounded-2xl bg-mustard/20 px-4 py-3 text-start text-sm">
+            <Star size={18} className="shrink-0 fill-mustard text-mustard" />
+            <span><b>عندك نقاط؟</b> سجّل دخول برقمك عشان تستعمل مكافآتك.</span>
+          </button>
+        )}
       </section>
+
+      {rewards.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-end justify-between gap-2">
+            <h2 className="text-lg font-bold">استعمل نقاطك</h2>
+            <span className="flex items-center gap-1 text-sm font-bold text-soft"><Star size={14} className="fill-mustard text-mustard" />رصيدك <span className="num">{me!.points}</span></span>
+          </div>
+          <div className="flex flex-col gap-2" role="radiogroup" aria-label="المكافأة">
+            {rewards.map(r => {
+              const it = itemOf(r.item_id);
+              const out = unavailable(r.item_id);
+              const short = me!.points < r.points;
+              const on = reward?.id === r.id;
+              return (
+                <button key={r.id} role="radio" aria-checked={on} disabled={short || out} onClick={() => choose(on ? null : r.id)}
+                  className={cn('flex items-center gap-3 rounded-2xl border-2 bg-white p-2.5 text-start transition-colors disabled:opacity-55',
+                    on ? 'border-brand-deep' : 'border-line')}>
+                  <span className="size-12 shrink-0 overflow-hidden rounded-xl bg-paper">
+                    {it && (it.item.image || it.cat.image) ? <img src={imgUrl(it.item.image || it.cat.image)} alt="" className="size-full object-cover" loading="lazy" /> : <Gift size={22} className="m-auto mt-3 text-brand-deep" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <b className="block leading-snug">{r.title}</b>
+                    <span className="text-sm text-soft">{out ? 'خالص هسّا بهالفرع' : short ? `ضايلك ${r.points - me!.points} ${pts(r.points - me!.points)}` : <><span className="num">{r.points}</span> {pts(r.points)}</>}</span>
+                  </span>
+                  <span className={cn('grid size-6 shrink-0 place-items-center rounded-full border-2', on ? 'border-brand-deep bg-brand-deep' : 'border-line')}>{on && <span className="size-2 rounded-full bg-white" />}</span>
+                </button>
+              );
+            })}
+          </div>
+          {reward && rewardAsks && !rewardFixed && (
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="حار أو عادي للمكافأة">
+              {([['regular', 'عادي'], ['hot', 'حار 🌶️']] as const).map(([v, l]) => (
+                <button key={v} role="radio" aria-checked={rewardSpice === v} onClick={() => setRewardSpice(v)}
+                  className={cn('h-11 rounded-xl font-bold', rewardSpice === v ? 'bg-asphalt text-white' : 'bg-white shadow-[0_0_0_2px_var(--color-line)]')}>{l}</button>
+              ))}
+            </div>
+          )}
+          <p className="text-xs text-soft">مكافأة وحدة بكل طلب. إذا انلغى الطلب، النقاط بترجعلك.</p>
+        </section>
+      )}
 
       {mode === 'delivery' && (
         <section className="flex flex-col gap-4">
@@ -245,6 +315,11 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
             </li>
           ))}
         </ul>
+        {reward && (
+          <div className="mt-1 flex justify-between gap-2 text-sm font-bold text-brand-deep">
+            <span>🎁 {reward.title}{rewardAsks ? ` · ${(rewardFixed ?? rewardSpice) === 'hot' ? 'حار' : 'عادي'}` : ''}</span><span className="shrink-0">ببلاش</span>
+          </div>
+        )}
         {fee !== null && (
           <div className="mt-3 flex justify-between gap-2 border-t border-line pt-3 text-sm">
             <span>التوصيل ({zone?.name})</span><span className="num">{money(fee)}</span>
@@ -254,6 +329,12 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
           <span>المجموع</span><span className="num">{money(total)} د.أ</span>
         </div>
         {mode === 'delivery' && fee === null && <p className="mt-1 text-sm text-soft">{picked ? `+ التوصيل (${picked.name}) ${zoneFee(picked)} د.أ، بيتم تأكيده بالاتصال` : '+ التوصيل بيتحدد بالاتصال'}</p>}
+        {earn > 0 && (
+          <p className="mt-3 flex items-center gap-2 rounded-xl bg-mustard/20 px-3 py-2 text-sm font-semibold">
+            <Star size={16} className="shrink-0 fill-mustard text-mustard" />
+            <span>رح تكسب <span className="num">{earn}</span> {pts(earn)} على هالطلب{reward ? <> · رصيدك بعد المكافأة <span className="num">{me!.points - reward.points}</span></> : null}</span>
+          </p>
+        )}
       </section>
       <div className="hidden flex-col gap-2 lg:flex">{alert}{submitButton}</div>
     </aside>

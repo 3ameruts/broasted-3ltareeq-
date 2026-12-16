@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { Content } from '../lib/types';
 
-// Admin tab: site content versions (back up and restore), call center agents, and blocked phone numbers.
+// Admin tab: ratings, loyalty points, site content versions (back up and restore), call center agents, and blocked phone numbers.
 type Version = { id: number; saved_at: string; saved_by: string | null };
 type Agent = { user_id: string; email: string; name: string; active: boolean; today: number };
 type Blocked = { phone: string; reason: string | null; branch: string | null; blocked_by: string; blocked_at: string };
@@ -24,6 +24,7 @@ export default function AdminTools({ flash, onRestore }: { flash: Flash; onResto
   return (
     <>
       <Ratings />
+      <Loyalty flash={flash} />
       <Versions flash={flash} onRestore={onRestore} />
       <Agents flash={flash} />
       <BlockedPhones flash={flash} />
@@ -293,5 +294,229 @@ function BlockedPhones({ flash }: { flash: Flash }) {
         </div>
       </div>
     </section>
+  );
+}
+
+type LSettings = { enabled: boolean; rate: number; expiry_days: number; welcome: number; remember_login: boolean };
+type LReward = { id: number; item_id: string; title: string; points: number; active: boolean; sort: number };
+type LData = { settings: LSettings; rewards: LReward[]; stats: { members: number; logged_in: number; balance: number; earned_30: number; redeemed_30: number };
+  top: { phone: string; name: string | null; points: number }[] };
+type LRow = { kind: string; points: number; note: string | null; number: number | null; by: string | null; at: string };
+type LCustomer = { ok: true; phone: string; name: string | null; since: string | null; member: boolean; points: number; devices: number; orders: number; history: LRow[] };
+const KINDS: Record<string, string> = { earn: 'نقاط طلب', redeem: 'مكافأة', refund: 'رجعت المكافأة', reverse: 'تعديل طلب', adjust: 'بالإيد', expire: 'انتهت', welcome: 'ترحيب' };
+const LERR: Record<string, string> = { bad_phone: 'الرقم مش صحيح', bad_points: 'عدد النقاط مش صحيح', bad_note: 'اكتب السبب', too_low: 'الرصيد ما بيكفي للخصم', no_points: 'ما في نقاط على الرقم القديم',
+  bad_item: 'اختار صنف من المنيو', bad_title: 'اكتب اسم المكافأة', bad_value: 'في رقم مش صحيح', bad_days: 'عدد الأيام بين 1 و 365' };
+
+// loyalty points: switch on/off, how many points per dinar, the rewards, and one customer's points
+function Loyalty({ flash }: { flash: Flash }) {
+  const [d, setD] = useState<LData | null>(null);
+  const [bad, setBad] = useState(false);
+  const [menu, setMenu] = useState<{ id: string; name: string; cat: string }[]>([]);
+  const [form, setForm] = useState<LSettings | null>(null);
+  const refresh = useCallback(() => {
+    supabase.rpc('admin_loyalty').then(({ data, error }) => {
+      if (error) return setBad(true);
+      const x = data as LData; setD(x); setForm(f => f ?? { ...x.settings, rate: Number(x.settings.rate) });
+    });
+  }, []);
+  useEffect(refresh, [refresh]);
+  useEffect(() => {
+    supabase.from('site_content').select('content').eq('id', 1).single().then(({ data }) => {
+      const c = data?.content as Content | undefined;
+      setMenu(c?.categories.flatMap(cat => cat.items.map(i => ({ id: i.id, name: i.name, cat: cat.name }))) ?? []);
+    });
+  }, []);
+  const res = (data: unknown, error: unknown, ok: string) => {
+    const r = data as { ok: boolean; error?: string } | null;
+    if (error || !r?.ok) { flash(LERR[r?.error ?? ''] ?? 'ما زبطت', true); return false; }
+    flash(ok); refresh(); return true;
+  };
+  if (bad) return <section className="apanel"><h3>نقاط الولاء</h3><div className="apanel__body"><p>هالقسم مش مفعّل لسا. شغّل ملف 26-loyalty.sql على Supabase.</p></div></section>;
+  if (!d || !form) return <section className="apanel"><h3>نقاط الولاء</h3><div className="apanel__body"><p>…</p></div></section>;
+  const saveSettings = async () => {
+    const { data, error } = await supabase.rpc('admin_loyalty_settings', { p_enabled: form.enabled, p_rate: form.rate, p_expiry: form.expiry_days, p_welcome: form.welcome, p_remember: form.remember_login });
+    res(data, error, form.enabled ? 'تم حفظ الإعدادات، والنقاط شغالة' : 'تم حفظ الإعدادات');
+  };
+  const num = (k: keyof LSettings) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: Number(e.target.value) });
+  return (
+    <section className="apanel">
+      <h3>نقاط الولاء</h3>
+      <div className="apanel__body">
+        <div className="arow">
+          <span className={'astate' + (d.settings.enabled ? ' astate--live' : ' astate--ended')}>{d.settings.enabled ? 'شغّالة' : 'موقّفة'}</span>
+          <span className="afield__hint">حسابات: <b className="num">{d.stats.members}</b> · مسجّلين دخول: <b className="num">{d.stats.logged_in}</b> · نقاط عند الزباين: <b className="num">{d.stats.balance}</b> · آخر 30 يوم: <b className="num">{d.stats.earned_30}</b> نقطة انكسبت و <b className="num">{d.stats.redeemed_30}</b> مكافأة انصرفت</span>
+        </div>
+
+        <div className="asubpanel">
+          <p className="asub"><strong>الإعدادات</strong></p>
+          <label className="acheck"><input type="checkbox" checked={form.enabled} onChange={e => setForm({ ...form, enabled: e.target.checked })} /> النقاط شغّالة للزباين</label>
+          <div className="agrid">
+            <label className="afield"><span className="afield__label">نقاط لكل دينار</span><input type="number" min={0} max={100} step={0.5} value={form.rate} onChange={num('rate')} /><span className="afield__hint">على سعر الأكل بدون التوصيل</span></label>
+            <label className="afield"><span className="afield__label">صلاحية النقاط (يوم)</span><input type="number" min={0} max={3650} value={form.expiry_days} onChange={num('expiry_days')} /><span className="afield__hint">من آخر حركة على الحساب. 0 = ما بتنتهي</span></label>
+            <label className="afield"><span className="afield__label">هدية ترحيب (نقاط)</span><input type="number" min={0} max={1000} value={form.welcome} onChange={num('welcome')} /><span className="afield__hint">لأول دخول برقم جديد. 0 = بدون</span></label>
+          </div>
+          <label className="acheck"><input type="checkbox" checked={form.remember_login} onChange={e => setForm({ ...form, remember_login: e.target.checked })} /> الزبون المسجّل دخول ما بيحتاج كود واتساب لكل طلب</label>
+          <div className="arow"><button className="abtn abtn--primary" onClick={saveSettings}>احفظ الإعدادات</button></div>
+        </div>
+
+        <Rewards rewards={d.rewards} menu={menu} onDone={res} />
+        <CustomerPoints flash={flash} />
+        <Backfill onDone={res} />
+
+        {d.top.length > 0 && (
+          <div className="asubpanel">
+            <p className="asub"><strong>أعلى الأرصدة</strong></p>
+            <ul className="aitems">
+              {d.top.map(t => <li key={t.phone} className="aitem__head"><strong className="num" dir="ltr">{t.phone}</strong><span>{t.name ?? ''}</span><span className="aitem__move num">{t.points} نقطة</span></li>)}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Rewards({ rewards, menu, onDone }: { rewards: LReward[]; menu: { id: string; name: string; cat: string }[]; onDone: (data: unknown, error: unknown, ok: string) => boolean }) {
+  const [item, setItem] = useState('');
+  const [title, setTitle] = useState('');
+  const [points, setPoints] = useState(25);
+  const add = async () => {
+    const { data, error } = await supabase.rpc('admin_reward_save', { p_id: null, p_item: item, p_title: title.trim(), p_points: points, p_active: true, p_sort: 0 });
+    if (onDone(data, error, `تمت إضافة «${title.trim()}»`)) { setItem(''); setTitle(''); }
+  };
+  return (
+    <div className="asubpanel">
+      <p className="asub"><strong>المكافآت</strong> <span className="afield__hint">أصناف ببلاش مقابل نقاط. مكافأة وحدة بكل طلب.</span></p>
+      {!rewards.length ? <p className="afield__hint">ما في مكافآت لسا. ضيف وحدة على الأقل قبل ما تشغّل النقاط.</p> : (
+        <ul className="aitems">{rewards.map(r => <RewardEdit key={r.id} r={r} menu={menu} onDone={onDone} />)}</ul>
+      )}
+      <div className="agrid">
+        <label className="afield"><span className="afield__label">الصنف</span>
+          <select value={item} onChange={e => { setItem(e.target.value); const m = menu.find(x => x.id === e.target.value); if (m) setTitle(`${m.name.replace(/\s+/g, ' ').trim()} ببلاش`); }}>
+            <option value="">اختار من المنيو…</option>
+            {menu.map(m => <option key={m.id} value={m.id}>{m.cat} · {m.name}</option>)}
+          </select>
+        </label>
+        <label className="afield"><span className="afield__label">اسم المكافأة للزبون</span><input value={title} onChange={e => setTitle(e.target.value)} maxLength={60} /></label>
+        <label className="afield"><span className="afield__label">كم نقطة</span><input type="number" min={1} value={points} onChange={e => setPoints(Number(e.target.value))} /></label>
+      </div>
+      <div className="arow"><button className="abtn" onClick={add} disabled={!item || title.trim().length < 2 || points < 1}>+ ضيف المكافأة</button></div>
+    </div>
+  );
+}
+
+function RewardEdit({ r, menu, onDone }: { r: LReward; menu: { id: string; name: string }[]; onDone: (data: unknown, error: unknown, ok: string) => boolean }) {
+  const [title, setTitle] = useState(r.title);
+  const [points, setPoints] = useState(r.points);
+  const changed = title.trim() !== r.title || points !== r.points;
+  const save = async (active = r.active) => {
+    const { data, error } = await supabase.rpc('admin_reward_save', { p_id: r.id, p_item: r.item_id, p_title: title.trim(), p_points: points, p_active: active, p_sort: r.sort });
+    onDone(data, error, active === r.active ? 'تم حفظ المكافأة' : active ? 'تم تشغيل المكافأة' : 'تم إيقاف المكافأة');
+  };
+  const remove = async () => {
+    if (!confirm(`تمسح «${r.title}»؟`)) return;
+    const { data, error } = await supabase.rpc('admin_reward_delete', { p_id: r.id });
+    onDone(data, error, 'تم مسح المكافأة');
+  };
+  return (
+    <li className="aitem">
+      <div className="aitem__head">
+        <strong>{r.title}</strong>
+        <span className={'astate' + (r.active ? ' astate--live' : ' astate--ended')}>{r.active ? 'ظاهرة' : 'موقّفة'}</span>
+        <span className="afield__hint">{menu.find(m => m.id === r.item_id)?.name ?? 'صنف مش موجود بالمنيو'}</span>
+      </div>
+      <div className="arow">
+        <label className="afield" style={{ flex: 2 }}><input value={title} onChange={e => setTitle(e.target.value)} maxLength={60} aria-label="اسم المكافأة" /></label>
+        <label className="afield" style={{ flex: 1 }}><input type="number" min={1} value={points} onChange={e => setPoints(Number(e.target.value))} aria-label="النقاط" /></label>
+        {changed && <button className="abtn abtn--small abtn--primary" onClick={() => save()}>احفظ</button>}
+        <button className="abtn abtn--small" onClick={() => save(!r.active)}>{r.active ? 'أوقفها' : 'رجّعها'}</button>
+        <button className="abtn abtn--small abtn--danger" onClick={remove}>امسح</button>
+      </div>
+    </li>
+  );
+}
+
+// one customer: balance and history, add/take points with a reason, move points to a new number
+function CustomerPoints({ flash }: { flash: Flash }) {
+  const [phone, setPhone] = useState('');
+  const [c, setC] = useState<LCustomer | null>(null);
+  const [delta, setDelta] = useState(0);
+  const [note, setNote] = useState('');
+  const [to, setTo] = useState('');
+  const look = async (p = phone) => {
+    const { data, error } = await supabase.rpc('admin_customer', { p_phone: p });
+    const r = data as LCustomer | { ok: false; error: string } | null;
+    if (error || !r?.ok) { setC(null); return flash('الرقم مش صحيح', true); }
+    setC(r);
+  };
+  const adjust = async () => {
+    if (!c) return;
+    const { data, error } = await supabase.rpc('admin_points_adjust', { p_phone: c.phone, p_points: delta, p_note: note.trim() });
+    const r = data as { ok: boolean; error?: string; points?: number } | null;
+    if (error || !r?.ok) return flash(LERR[r?.error ?? ''] ?? 'ما زبطت', true);
+    flash(`تم. رصيده هلأ ${r.points} نقطة`); setDelta(0); setNote(''); look(c.phone);
+  };
+  const move = async () => {
+    if (!c || !confirm(`تنقل كل نقاط ${c.phone} لـ ${to}؟`)) return;
+    const { data, error } = await supabase.rpc('admin_points_move', { p_from: c.phone, p_to: to });
+    const r = data as { ok: boolean; error?: string; points?: number } | null;
+    if (error || !r?.ok) return flash(LERR[r?.error ?? ''] ?? 'ما زبطت', true);
+    flash(`تم نقل ${r.points} نقطة`); setTo(''); look(c.phone);
+  };
+  return (
+    <div className="asubpanel">
+      <p className="asub"><strong>نقاط زبون</strong></p>
+      <div className="arow">
+        <label className="afield" style={{ flex: 1 }}><input dir="ltr" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} onKeyDown={e => e.key === 'Enter' && look()} placeholder="0791234567" aria-label="رقم الزبون" /></label>
+        <button className="abtn" onClick={() => look()} disabled={!phone.trim()}>اعرض</button>
+      </div>
+      {c && (
+        <>
+          <p><strong className="num" dir="ltr">{c.phone}</strong> {c.name ? `· ${c.name}` : ''} · رصيده <strong className="num">{c.points}</strong> نقطة · <span className="num">{c.orders}</span> طلب مستلم{c.devices ? ` · مسجّل دخول على ${c.devices} جهاز` : ''}{!c.member ? ' · ما عنده حساب لسا' : ''}</p>
+          {c.history.length > 0 && (
+            <ul className="aitems">
+              {c.history.map((h, i) => (
+                <li key={i} className="aitem__head">
+                  <span className="num" style={{ color: h.points > 0 ? '#17693a' : 'var(--red-deep)', fontWeight: 700 }}>{h.points > 0 ? '+' : ''}{h.points}</span>
+                  <span>{KINDS[h.kind] ?? h.kind}{h.note ? `: ${h.note}` : ''}{h.number ? ` · طلب #${h.number}` : ''}{h.by ? ` · ${h.by}` : ''}</span>
+                  <span className="afield__hint aitem__move">{when(h.at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="agrid">
+            <label className="afield"><span className="afield__label">زيد أو خصم نقاط</span><input type="number" value={delta} onChange={e => setDelta(Number(e.target.value))} /><span className="afield__hint">رقم بالسالب للخصم، مثلاً -10</span></label>
+            <label className="afield"><span className="afield__label">السبب</span><input value={note} onChange={e => setNote(e.target.value)} maxLength={120} placeholder="تعويض عن تأخير…" /></label>
+          </div>
+          <div className="arow"><button className="abtn abtn--primary" onClick={adjust} disabled={!delta || note.trim().length < 2}>{delta < 0 ? 'اخصم' : 'زيد'} النقاط</button></div>
+          {c.points > 0 && (
+            <div className="arow">
+              <label className="afield" style={{ flex: 1 }}><input dir="ltr" inputMode="tel" value={to} onChange={e => setTo(e.target.value)} placeholder="الرقم الجديد" aria-label="الرقم الجديد" /></label>
+              <button className="abtn" onClick={move} disabled={!to.trim()}>انقل النقاط لرقم جديد</button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// starting gift: points for orders already delivered in the last days (each order once only)
+function Backfill({ onDone }: { onDone: (data: unknown, error: unknown, ok: string) => boolean }) {
+  const [days, setDays] = useState(30);
+  const run = async () => {
+    if (!confirm(`نعطي نقاط على كل الطلبات اللي تم تسليمها آخر ${days} يوم؟ (كل طلب مرة وحدة بس)`)) return;
+    const { data, error } = await supabase.rpc('admin_loyalty_backfill', { p_days: days });
+    const r = data as { ok: boolean; orders?: number; points?: number } | null;
+    onDone(data, error, `تم: ${r?.orders ?? 0} طلب، ${r?.points ?? 0} نقطة`);
+  };
+  return (
+    <div className="asubpanel">
+      <p className="asub"><strong>هدية البداية</strong> <span className="afield__hint">نقاط على الطلبات القديمة، عشان الزباين يلاقوا رصيد أول ما يدخلوا.</span></p>
+      <div className="arow">
+        <label className="afield"><span className="afield__label">آخر كم يوم</span><input type="number" min={1} max={365} value={days} onChange={e => setDays(Number(e.target.value))} /></label>
+        <button className="abtn" style={{ alignSelf: 'end' }} onClick={run}>اعطي النقاط</button>
+      </div>
+    </div>
   );
 }

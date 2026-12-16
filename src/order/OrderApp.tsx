@@ -3,7 +3,9 @@ import { toast } from 'sonner';
 import { ShoppingBag } from 'lucide-react';
 import type { Category, Item } from '../lib/types';
 import { useCart, usePersisted } from './cart';
-import { addonsFor, branchPaused, hourLabel, hoursOpen, isUnavailable, FINAL_STATUSES, getOrder, lastOrder, latestOrder, loadStore, markOrderDone, orderFor, money, reloadAvailability, reloadBranches, watchStore, type Store } from './data';
+import { addonsFor, branchPaused, hourLabel, hoursOpen, imgUrl, isUnavailable, FINAL_STATUSES, getOrder, lastOrder, latestOrder, loadStore, markOrderDone, orderFor, money, reloadAvailability, reloadBranches, watchStore, type Store } from './data';
+import { AccountPill, AccountSheet, PointsCard } from './screens/Account';
+import { OPEN_ACCOUNT, openAccount } from './account';
 import { fixedSpice, splitFor } from './spice';
 import { BranchPicker, type Mode } from './screens/BranchPicker';
 import { BranchChip, Menu } from './screens/Menu';
@@ -106,11 +108,11 @@ export default function OrderApp() {
     toast.success(`تمت إضافة ${item.name.replace(/\s+/g, ' ')}`, { duration: 1500 });
   };
 
-  if (view.name === 'track') return <Shell><Tracking token={view.token} onNewOrder={() => go({ name: 'menu' })} onReorder={() => { setReorder(view.token); go({ name: 'menu' }); }} /></Shell>;
+  if (view.name === 'track') return <Shell store={store}><Tracking token={view.token} onNewOrder={() => go({ name: 'menu' })} onReorder={() => { setReorder(view.token); go({ name: 'menu' }); }} onAccount={openAccount} /></Shell>;
   if (loadError) return <Shell><div className="flex flex-col items-center gap-4 px-4 py-24 text-center"><p className="font-bold">ما قدرنا نحمّل المنيو. تأكد من الإنترنت.</p><Button onClick={load}>جرّب مرة ثانية</Button></div></Shell>;
   if (!store) return <Shell><MenuSkeleton /></Shell>;
   if (view.name === 'info') return (
-    <Shell><Info page={view.page} content={store.content} phone={store.settings.phone} keepDays={store.settings.keep_days ?? 90}
+    <Shell store={store}><Info page={view.page} content={store.content} phone={store.settings.phone} keepDays={store.settings.keep_days ?? 90}
       onPage={p => go({ name: 'info', page: p }, true)} onBack={() => go({ name: 'menu' })} /></Shell>
   );
 
@@ -122,7 +124,7 @@ export default function OrderApp() {
     : branchPaused(branch) ? 'هالفرع موقّف الطلبات شوي. جرّب فرع ثاني.' : '';
 
   if (!branch || (!picked && view.name === 'menu')) return (
-    <Shell><div className="mx-auto max-w-lg px-4 pt-5 pb-10">
+    <Shell store={store}><div className="mx-auto max-w-lg px-4 pt-5 pb-10">
       <h1 className="mb-1 font-display text-3xl">أهلين 👋</h1>
       <p className="mb-6 text-soft">اختار طريقة الاستلام والفرع، وبعدين اطلب من المنيو. الدفع عند الاستلام.</p>
       <RecentOrderBar onOpen={token => go({ name: 'track', token })} onRepeat={setReorder} />
@@ -134,8 +136,8 @@ export default function OrderApp() {
   );
 
   if (view.name === 'checkout' && cart.count > 0) return (
-    <Shell>
-      <Checkout cart={cart} branchId={branch.id} branchName={branch.name} mode={mode} onModeChange={setMode} contactPhone={s.phone} requireOtp={!!s.require_otp} zones={s.zones_enabled ? store.zones.filter(z => z.branch_id === branch.id) : []}
+    <Shell store={store}>
+      <Checkout cart={cart} content={store.content} settings={s} unavailable={unavailable} branchId={branch.id} branchName={branch.name} mode={mode} onModeChange={setMode} contactPhone={s.phone} requireOtp={!!s.require_otp} zones={s.zones_enabled ? store.zones.filter(z => z.branch_id === branch.id) : []}
         onBack={() => history.back()}
         onUnavailable={() => reloadAvailability().then(u => setStore(st => st && { ...st, unavailable: u }))}
         onPlaced={token => { cart.clear(); go({ name: 'track', token }, true); }} onTrack={token => go({ name: 'track', token })} />
@@ -158,10 +160,10 @@ export default function OrderApp() {
   };
 
   return (
-    <Shell wide header={<BranchChip label={`${mode === 'pickup' ? 'استلام' : 'توصيل'} · ${branch.name.replace('فرع ', '')}`} onClick={() => setPickerOpen(true)} />}>
+    <Shell store={store} wide header={<BranchChip label={`${mode === 'pickup' ? 'استلام' : 'توصيل'} · ${branch.name.replace('فرع ', '')}`} onClick={() => setPickerOpen(true)} />}>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-6">
         <div className="min-w-0">
-          <div className="px-4 pt-3 lg:px-0"><RecentOrderBar onOpen={token => go({ name: 'track', token })} onRepeat={setReorder} />{lastOrder() && <InstallPrompt className="mb-4" />}</div>
+          <div className="px-4 pt-3 lg:px-0"><RecentOrderBar onOpen={token => go({ name: 'track', token })} onRepeat={setReorder} /><PointsCard loyalty={!!s.loyalty_enabled} rate={Number(s.loyalty_rate ?? 1)} onOpen={openAccount} />{lastOrder() && <InstallPrompt className="mb-4" />}</div>
           <Hero slogan={store.content.brand.slogan} note={closedNote || `مفتوح للطلب لحد ${hourLabel(s.last_order_time)}`} open={!closedNote}
             where={`${mode === 'pickup' ? 'استلام من' : 'توصيل من'} ${branch.name}`} onChange={() => setPickerOpen(true)} />
           <Menu categories={categories} unavailable={unavailable} onOpen={openItem} onQuickAdd={quickAdd} best={store.best} />
@@ -204,18 +206,22 @@ export default function OrderApp() {
   );
 }
 
-function Shell({ children, header, wide }: { children: React.ReactNode; header?: React.ReactNode; wide?: boolean }) {
+function Shell({ children, header, wide, store }: { children: React.ReactNode; header?: React.ReactNode; wide?: boolean; store?: Store | null }) {
+  const [account, setAccount] = useState(false);
+  useEffect(() => { const on = () => setAccount(true); addEventListener(OPEN_ACCOUNT, on); return () => removeEventListener(OPEN_ACCOUNT, on); }, []);
+  const images = useMemo(() => new Map(store?.content.categories.flatMap(c => c.items.map(i => [i.id, imgUrl(i.image || c.image)] as const)) ?? []), [store]);
   return (
     <div className="min-h-dvh">
       <header className="bg-brand px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 lg:px-6">
         <div className={cn('mx-auto flex items-center justify-between gap-3', wide ? 'max-w-6xl' : 'max-w-lg lg:max-w-5xl')}>
           <a href="/" className="flex shrink-0 items-center gap-2" aria-label="بروستد عالطريق، الصفحة الرئيسية">
             <img src="/img/logo-sm.png" alt="" className="h-11 w-auto drop-shadow" />
-            <span className="font-display text-xl leading-none text-white">اطلب أونلاين</span>
+            <span className={cn('font-display text-xl leading-none text-white', header && 'max-[460px]:hidden')}>اطلب أونلاين</span>
           </a>
-          {header}
+          <div className="flex min-w-0 items-center justify-end gap-2">{header && <div className="min-w-0">{header}</div>}<AccountPill loyalty={!!store?.settings.loyalty_enabled} onOpen={() => setAccount(true)} /></div>
         </div>
       </header>
+      <AccountSheet open={account} onClose={() => setAccount(false)} imageFor={id => images.get(id)} contactPhone={store?.settings.phone} />
       <div className="h-2.5 bg-[repeating-conic-gradient(var(--color-asphalt)_0_25%,#fff_0_50%)] bg-[length:10px_10px]" aria-hidden />
       <main className={cn('mx-auto', wide ? 'max-w-lg lg:max-w-6xl' : 'max-w-lg lg:max-w-5xl')}>{children}</main>
       <InfoLinks onPage={p => go({ name: 'info', page: p })} />

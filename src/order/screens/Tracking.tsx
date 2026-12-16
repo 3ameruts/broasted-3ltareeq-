@@ -6,6 +6,8 @@ import { Button } from '../ui/button';
 import { InstallPrompt } from './InstallPrompt';
 import { RateOrder } from './RateOrder';
 import { PushCard } from './PushCard';
+import { OrderPointsCard } from './Account';
+import { isRewardLine } from '../account';
 import { cn } from '../ui/cn';
 
 const STEPS = {
@@ -16,7 +18,7 @@ const STEPS = {
 const stepOf = (o: Tracked) => ({ new: o.printed_at ? 1 : 0, accepted: 1, ready: 2, delivered: 3, rejected: -1, no_show: -1 }[o.status]);
 
 // Order status page (tracking link). Refreshes every 10 seconds until the order is finished.
-export function Tracking({ token, onNewOrder, onReorder }: { token: string; onNewOrder: () => void; onReorder: () => void }) {
+export function Tracking({ token, onNewOrder, onReorder, onAccount }: { token: string; onNewOrder: () => void; onReorder: () => void; onAccount?: () => void }) {
   const [o, setO] = useState<Tracked | null | undefined>(undefined);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -96,6 +98,11 @@ export function Tracking({ token, onNewOrder, onReorder }: { token: string; onNe
         <ul className="flex flex-col gap-1 text-sm">
           {o.items.map((it, i) => {
             const { base, extras } = splitLine(it.line_total, it.qty, it.options);
+            if (isRewardLine(it.name)) return (
+              <li key={i} className="flex justify-between gap-2 font-bold text-brand-deep">
+                <span>🎁 {it.name.replace(/^مكافأة نقاط:\s*/, '')}{it.spice ? ` · ${spiceText(it.spice)}` : ''}</span><span className="shrink-0">ببلاش</span>
+              </li>
+            );
             return (
               <li key={i}>
                 <div className="flex justify-between gap-2">
@@ -122,6 +129,7 @@ export function Tracking({ token, onNewOrder, onReorder }: { token: string; onNe
           ? (o.delivery_range ? ` · + التوصيل${o.delivery_zone ? ` (${o.delivery_zone})` : ''} ${o.delivery_range} د.أ، بيتم تأكيده بالاتصال` : ' · + التوصيل بيتحدد بالاتصال') : ''}</p>
       </div>
 
+      <OrderPointsCard token={token} status={o.status} onOpen={() => onAccount?.()} />
       {['new', 'accepted'].includes(o.status) && <PushCard token={token} />}
       {/* rate once the order is out (or confirmed for 25 minutes, since the kitchen works on the POS) */}
       {(['ready', 'delivered'].includes(o.status) || (o.status === 'accepted' && o.accepted_at && Date.now() - new Date(o.accepted_at).getTime() > 25 * 60000)) && <RateOrder token={token} />}

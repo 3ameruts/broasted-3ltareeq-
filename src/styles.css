@@ -529,11 +529,11 @@ p { margin: 0; }
 .afield__label { font-weight: 700; font-size: 0.9rem; }
 .afield__hint { color: var(--ink-soft); font-size: 0.8rem; }
 .afield__err { color: var(--red-deep); font-size: 0.85rem; font-weight: 600; }
-.afield input, .afield textarea {
+.afield input, .afield textarea, .afield select {
   width: 100%; font: inherit; font-size: 1rem; padding: 10px 12px;
   border: 2px solid #e1d5c2; border-radius: 10px; background: #fffdf9; color: var(--ink);
 }
-.afield input:focus, .afield textarea:focus { border-color: var(--asphalt); outline: none; }
+.afield input:focus, .afield textarea:focus, .afield select:focus { border-color: var(--asphalt); outline: none; }
 .asub { font-size: 1rem; margin-top: 6px; }
 .asubpanel { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: #fbf7ef; border: 1px solid #eee3d2; }
 .asubpanel .asub { margin: 0; }

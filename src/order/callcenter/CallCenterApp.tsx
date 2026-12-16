@@ -611,7 +611,9 @@ type EditLine = { key: string; item_id: string; name: string; price: number; qty
 function EditOrder({ o, menu, onClose, onSaved }: { o: CcOrder; menu: MenuInfo; onClose: () => void; onSaved: () => void }) {
   const items = useMemo(() => menu.content.categories.flatMap(c => c.items.map(i => ({ ...i, cat: c.id }))), [menu]);
   const byId = (id: string) => items.find(i => i.id === id);
-  const [lines, setLines] = useState<EditLine[]>(() => o.order_items.map((l, n) => ({
+  // a points reward line (price 0) stays on the order as it is; only the paid items are edited here
+  const rewardLines = o.order_items.filter(l => (l as { reward_id?: number | null }).reward_id);
+  const [lines, setLines] = useState<EditLine[]>(() => o.order_items.filter(l => !(l as { reward_id?: number | null }).reward_id).map((l, n) => ({
     key: String(n), item_id: l.item_id, name: l.name, qty: l.qty, note: l.note ?? '', spice: l.spice, hot: l.spice_hot ?? undefined,
     price: byId(l.item_id)?.price ?? 0, options: l.options.map(x => ({ id: x.id, name: x.name, price: Number(x.price), qty: x.qty })),
   })));
@@ -691,6 +693,9 @@ function EditOrder({ o, menu, onClose, onSaved }: { o: CcOrder; menu: MenuInfo; 
             </div>
           );
         })}
+        {rewardLines.map(l => (
+          <p key={l.id} className="rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-bold">🎁 {l.name} · ببلاش (بتضل مع الطلب)</p>
+        ))}
         <div className="flex flex-col gap-2">
           <Input value={find} onChange={e => setFind(e.target.value)} placeholder="+ زيد صنف: اكتب اسمه…" />
           {results.map(i => (

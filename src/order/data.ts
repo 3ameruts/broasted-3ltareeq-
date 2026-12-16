@@ -13,6 +13,7 @@ export type Settings = {
   cliq_alias: string | null; cliq_name: string | null;
   sauce_category: string; cheese_item_id: string | null; cheese_category: string; require_otp?: boolean; zones_enabled?: boolean; keep_days?: number; spice_categories?: string[];
   spice_split?: SplitRules;
+  loyalty_enabled?: boolean; loyalty_rate?: number; remember_login?: boolean;
 };
 export type OrderBranch = { id: string; code: string; name: string; accepting: boolean; paused_until: string | null };
 export type Unavailable = { branch_id: string; item_id: string; until: string | null };
@@ -93,9 +94,10 @@ export type OrderPayload = {
   idempotency_key: string; branch_id: string; type: 'pickup' | 'delivery'; name: string; phone: string;
   address?: { area: string; street: string; building: string; floor?: string; landmark?: string };
   location?: { lat: number; lng: number } | null; note?: string; pay_method: 'cash' | 'cliq'; change_for?: number | null; device?: string; zone_id?: number;
+  session?: string; reward?: { id: number; spice?: 'regular' | 'hot' };
   items: { item_id: string; qty: number; note?: string; spice?: Spice; hot?: number; options: { id: string; qty: number }[] }[];
 };
-export type CreateResult = { ok: true; token: string; number: number; subtotal: number; repeat?: boolean; delivery_fee?: number } | { ok: false; error: string; items?: string[]; number?: number; branch?: string; status?: string };
+export type CreateResult = { ok: true; token: string; number: number; subtotal: number; repeat?: boolean; delivery_fee?: number; reward?: string } | { ok: false; error: string; items?: string[]; number?: number; branch?: string; status?: string; points?: number };
 
 export async function createOrder(p: OrderPayload): Promise<CreateResult> {
   const { data, error } = await db.rpc('create_order', { p });
@@ -153,9 +155,11 @@ export const markOrderDone = (token: string) => {
   try { localStorage.setItem(RECENT, JSON.stringify(recent().map(x => x.token === token ? { ...x, done: true } : x))); } catch { /* storage is optional */ }
 };
 
-export type OtpResult = { ok: boolean; error?: string; seconds?: number; left?: number; device?: string; number?: number; branch?: string; status?: string };
-export async function sendOtp(phone: string): Promise<OtpResult> {
-  const { data, error } = await db.rpc('otp_send', { p_phone: phone });
+export type OtpResult = { ok: boolean; error?: string; seconds?: number; left?: number; device?: string; number?: number; branch?: string; status?: string;
+  session?: string; phone?: string; name?: string | null };
+// login = a code just to sign in to «حسابي» (also for a phone with an order still open)
+export async function sendOtp(phone: string, login = false): Promise<OtpResult> {
+  const { data, error } = await db.rpc(login ? 'otp_send_login' : 'otp_send', { p_phone: phone });
   if (error) throw error;
   return data as OtpResult;
 }
@@ -179,4 +183,9 @@ export const ERRORS: Record<string, string> = {
   bad_spice: 'في وجبة تقسيم الحار والعادي فيها مش مزبوط. ارجع للسلة وعدّلها.',
   unavailable: 'في أصناف خلصت هسّا بهالفرع:',
   note_too_long: 'الملاحظة طويلة، اختصرها شوي.',
+  reward_off: 'المكافآت موقّفة هسّا. شيل المكافأة وكمّل طلبك.',
+  reward_login: 'عشان تستعمل مكافأة لازم تكون مسجّل دخول بنفس الرقم.',
+  reward_gone: 'هالمكافأة ما عادت متوفرة. اختار غيرها.',
+  reward_unavailable: 'المكافأة خالصة هسّا بهالفرع. اختار غيرها.',
+  reward_points: 'نقاطك ما بتكفي لهالمكافأة.',
 };
