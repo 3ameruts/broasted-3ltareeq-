@@ -98,8 +98,8 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
     if (state === 'sending' || state === 'checking' || !validate()) return;
     // every order is confirmed with a WhatsApp code to the number on it
     const myPass = pass.current && pass.current.phone === normPhone(c.phone) ? pass.current.device : undefined;
-    const loggedIn = samePhone && settings.remember_login !== false;
-    if (requireOtp && !myPass && !loggedIn) { setChecking(true); return; }
+    // signed in with this number: try without a code; the database asks for one if the login is from an earlier visit
+    if (requireOtp && !myPass && !samePhone) { setChecking(true); return; }
     let key = session.get(ATTEMPT);
     if (!key) { key = uid(); session.set(ATTEMPT, key); }
     const payload: OrderPayload = {
@@ -173,7 +173,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         <Field id="f-name" label="الاسم" error={errors.name}>
           <Input id="f-name" autoComplete="name" value={c.name} onChange={set('name')} invalid={!!errors.name} maxLength={60} />
         </Field>
-        <Field id="f-phone" label="رقم الجوال" hint={samePhone ? 'مسجّل دخول بهالرقم، ما بتحتاج كود.' : 'الفرع ممكن يتصل يأكد الطلب.'} error={errors.phone}>
+        <Field id="f-phone" label="رقم الجوال" hint={samePhone ? 'مسجّل دخول بهالرقم.' : loyalty ? 'رح يوصلك كود على الواتساب، وبتسجّل دخول وبتنحسبلك النقاط.' : 'الفرع ممكن يتصل يأكد الطلب.'} error={errors.phone}>
           <Input id="f-phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="text-right" placeholder="07XXXXXXXX"
             value={c.phone} onChange={set('phone')} invalid={!!errors.phone} maxLength={16} />
         </Field>
@@ -342,7 +342,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
       <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 pt-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-lg flex-col gap-2">{alert}{submitButton}</div>
       </div>
-      <PhoneCheck open={checking} phone={c.phone} contactPhone={contactPhone} onClose={() => setChecking(false)}
+      <PhoneCheck open={checking} phone={c.phone} contactPhone={contactPhone} earn={earn} onClose={() => setChecking(false)}
         onVerified={device => { pass.current = { phone: normPhone(c.phone) ?? c.phone, device }; setChecking(false); setTimeout(submit, 0); }}
         onOpenOrder={showOpenOrder} />
     </div>
