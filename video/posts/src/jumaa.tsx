@@ -233,3 +233,75 @@ export const Jumaa4: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+// v5: light cream background, a tall red Andalusian arch with a mashrabiya lattice, Friday hadith
+const Lattice: React.FC<{ id: string; color: string; op: number }> = ({ id, color, op }) => (
+  <defs>
+    <pattern id={id} width="90" height="90" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke={color} strokeWidth="2" opacity={op}>
+        <path d="M45 0 L90 45 L45 90 L0 45Z" />
+        <path d="M45 18 L72 45 L45 72 L18 45Z" />
+        <circle cx="45" cy="45" r="8" />
+        <circle cx="0" cy="0" r="8" /><circle cx="90" cy="0" r="8" /><circle cx="0" cy="90" r="8" /><circle cx="90" cy="90" r="8" />
+      </g>
+    </pattern>
+  </defs>
+);
+// pointed horseshoe arch, the shape of a mosque window
+const archPath = (x0: number, x1: number, y0: number, y1: number) => {
+  const mid = (x0 + x1) / 2, sp = y0 + 330;
+  return `M${x0} ${y1} V${sp} C${x0 - 30} ${y0 + 170}, ${mid - 170} ${y0 + 20}, ${mid} ${y0} C${mid + 170} ${y0 + 20}, ${x1 + 30} ${y0 + 170}, ${x1} ${sp} V${y1} Z`;
+};
+const Corner: React.FC<{ x: number; y: number; r: number }> = ({ x, y, r }) => (
+  <svg viewBox="0 0 160 160" width={160} height={160} style={{ position: 'absolute', left: x, top: y, transform: `rotate(${r}deg)`, zIndex: 4 }}>
+    <g fill="none" stroke={C.red} strokeWidth="4" strokeLinecap="round">
+      <path d="M10 150 V40 Q10 10 40 10 H150" />
+      <path d="M30 150 V60 Q30 30 60 30 H150" opacity=".5" />
+      <path d="M10 40 Q55 40 55 85 Q55 55 85 55 Q85 10 40 10" />
+    </g>
+    <circle cx="70" cy="70" r="7" fill={C.mustard} />
+  </svg>
+);
+export const Jumaa5: React.FC = () => {
+  const X0 = 130, X1 = W - 130, Y0 = 300, Y1 = 1480;
+  return (
+    <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', fontFamily: F.head, background: C.cream }}>
+      <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0, zIndex: 1 }}>
+        <Lattice id="latOut" color={C.red} op={0.07} />
+        <Lattice id="latIn" color={GOLD} op={0.16} />
+        <defs><linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFE3A3" /><stop offset=".5" stopColor={GOLD} /><stop offset="1" stopColor={GOLD2} /></linearGradient>
+          <radialGradient id="r5" cx="50%" cy="38%" r="70%"><stop offset="0" stopColor={C.redHi} /><stop offset=".6" stopColor={C.red} /><stop offset="1" stopColor={C.redDeep} /></radialGradient></defs>
+        <rect width={W} height={H} fill="url(#latOut)" />
+        <path d={archPath(X0 - 34, X1 + 34, Y0 - 40, Y1 + 34)} fill="none" stroke={C.red} strokeWidth="3" opacity=".35" />
+        <path d={archPath(X0, X1, Y0, Y1)} fill="url(#r5)" />
+        <path d={archPath(X0, X1, Y0, Y1)} fill="url(#latIn)" />
+        <path d={archPath(X0 + 22, X1 - 22, Y0 + 26, Y1 - 22)} fill="none" stroke="url(#g5)" strokeWidth="4" />
+        <path d={archPath(X0 + 36, X1 - 36, Y0 + 44, Y1 - 36)} fill="none" stroke="url(#g5)" strokeWidth="1.5" opacity=".7" />
+        {/* the finial on top of the arch */}
+        <g transform={`translate(${W / 2} ${Y0 - 40})`} fill={C.red}>
+          <rect x="-4" y="-70" width="8" height="70" rx="3" /><circle cx="0" cy="-40" r="14" /><circle cx="0" cy="-74" r="9" />
+        </g>
+        <rect x={X0 - 60} y={Y1 + 34} width={X1 - X0 + 120} height="10" rx="5" fill={C.red} />
+      </svg>
+      <Corner x={30} y={40} r={0} /><Corner x={W - 190} y={40} r={90} />
+      <div style={{ position: 'absolute', left: 0, top: Y0 + 190, width: W, display: 'flex', justifyContent: 'center', zIndex: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, color: GOLD, fontFamily: AMIRI, fontWeight: 700, fontSize: 40 }}>
+          <span style={{ width: 12, height: 12, background: GOLD, transform: 'rotate(45deg)' }} />سيّد الأيام<span style={{ width: 12, height: 12, background: GOLD, transform: 'rotate(45deg)' }} />
+        </div>
+      </div>
+      <div style={{ position: 'absolute', left: 0, top: Y0 + 250, width: W, textAlign: 'center', zIndex: 8, fontFamily: RUQAA, fontWeight: 700, lineHeight: 1.05,
+        filter: 'drop-shadow(0 8px 10px rgba(40,0,0,.45))' }}>
+        <div style={{ background: 'linear-gradient(180deg,#FFF6DE 0%, #FFE3A3 45%, #F3C46B 100%)', WebkitBackgroundClip: 'text', color: 'transparent', fontSize: 230, padding: '30px 0 60px', margin: '-30px 0 -60px' }}>جمعة</div>
+        <div style={{ background: 'linear-gradient(180deg,#FFF6DE 0%, #FFE3A3 45%, #F3C46B 100%)', WebkitBackgroundClip: 'text', color: 'transparent', fontSize: 190, padding: '30px 0 70px', margin: '-40px 0 -70px' }}>مباركة</div>
+      </div>
+      <div style={{ position: 'absolute', left: X0 + 80, top: Y0 + 770, width: X1 - X0 - 160, zIndex: 8, textAlign: 'center' }}>
+        <div style={{ color: GOLD, fontFamily: AMIRI, fontWeight: 700, fontSize: 38, marginBottom: 6 }}>قال رسول الله ﷺ</div>
+        <div style={{ color: C.cream, fontFamily: AMIRI, fontWeight: 700, fontSize: 46, lineHeight: 1.6 }}>
+          إنّ من أفضلِ أيّامكم يومَ الجمعة<br />فأكثِروا عليَّ من الصلاةِ فيه
+        </div>
+        <div style={{ color: GOLD, fontFamily: AMIRI, fontWeight: 700, fontSize: 32, marginTop: 14 }}>رواه أبو داود</div>
+      </div>
+      <Logo y={1560} w={250} x={(W - 250) / 2} />
+    </AbsoluteFill>
+  );
+};

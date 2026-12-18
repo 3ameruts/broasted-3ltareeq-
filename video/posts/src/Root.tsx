@@ -3,7 +3,7 @@ import { Composition } from 'remotion';
 import './fonts';
 import { P11, P12, POSTS } from './posts';
 import { SH2, Stand, Stand2, SW2 } from './stand';
-import { Jumaa, Jumaa2, Jumaa3, Jumaa4 } from './jumaa';
+import { Jumaa, Jumaa2, Jumaa3, Jumaa4, Jumaa5 } from './jumaa';
 import { H, W } from './theme';
 import { Yaman } from './yaman';
 
@@ -17,5 +17,6 @@ export const Root: React.FC = () => (
     <Composition id="StoryJumaa" component={Jumaa} width={1080} height={1920} fps={30} durationInFrames={1} />
     <Composition id="StoryJumaa2" component={Jumaa2} width={1080} height={1920} fps={30} durationInFrames={1} />
     <Composition id="StoryJumaa3" component={Jumaa3} width={1080} height={1920} fps={30} durationInFrames={1} />
-    <Composition id="StoryJumaa4" component={Jumaa4} width={1080} height={1920} fps={30} durationInFrames={1} /></>
+    <Composition id="StoryJumaa4" component={Jumaa4} width={1080} height={1920} fps={30} durationInFrames={1} />
+    <Composition id="StoryJumaa5" component={Jumaa5} width={1080} height={1920} fps={30} durationInFrames={1} /></>
 );
