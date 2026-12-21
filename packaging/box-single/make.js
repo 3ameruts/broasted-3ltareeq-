@@ -158,11 +158,16 @@ D.push({
   },
   tuck: u => stripe(u, 200, 0, 30),
   front: u => stripe(u, 200, 0, 4)
-    + A(u, 0, 4, 200, 68, 'overflow:hidden', sunburst(u, 44, 36, 70, 22, C.mustard, .16)) + sparkle(u, 12, 16, 6, C.mustard) + sparkle(u, 76, 14, 4.5, '#fff') + sparkle(u, 80, 50, 5, C.mustard)
-    + `<img src="${MASCOT}" style="position:absolute;left:${28 * u}px;top:${8 * u}px;height:${60 * u}px;transform:rotate(-4deg);filter:drop-shadow(${1.4 * u}px ${1.4 * u}px 0 rgba(0,0,0,.45))">`
-    + `<div style="position:absolute;right:${8 * u}px;top:${7 * u}px;text-align:right;direction:rtl;transform:skewX(-8deg);line-height:.95;font-family:Lalezar;text-shadow:0 ${1 * u}px 0 #000">
-        <div style="font-size:${14 * u}px;color:#fff">وقّف..</div><div style="font-size:${19 * u}px;color:${C.mustard}">وخوذ جاجك</div></div>`
-    + `<div style="position:absolute;right:${10 * u}px;top:${54 * u}px;font:900 ${5 * u}px Cairo;color:#fff;white-space:nowrap">معلش.. جاجنا فريش</div>`,
+    // halftone dots fading out from behind the mascot
+    + A(u, 0, 4, 120, 68, `background:radial-gradient(circle,${C.mustard} 0 ${.75 * u}px,transparent ${.85 * u}px) 0 0/${3.6 * u}px ${3.6 * u}px;-webkit-mask-image:radial-gradient(ellipse ${46 * u}px ${36 * u}px at ${44 * u}px ${34 * u}px,rgba(0,0,0,.55),transparent);opacity:.9`)
+    // mustard disc with a road ring, the mascot steps out of it
+    + `<svg style="position:absolute;left:${16 * u}px;top:${10 * u}px" width="${56 * u}" height="${56 * u}" viewBox="-28 -28 56 56">
+        <circle r="27" fill="${C.asph}" stroke="${C.mustard}" stroke-width="1"/><circle r="24.2" fill="none" stroke="#fff" stroke-width=".9" stroke-dasharray="3 2.4"/><circle r="21" fill="${C.red}"/></svg>`
+    + `<img src="${MASCOT}" style="position:absolute;left:${29 * u}px;top:${5 * u}px;height:${62 * u}px;filter:drop-shadow(${1.4 * u}px ${1.4 * u}px 0 rgba(0,0,0,.45))">`
+    + `<div style="position:absolute;right:${8 * u}px;top:${7 * u}px;text-align:right;direction:rtl;line-height:1;font-family:Lalezar;text-shadow:0 ${1 * u}px 0 #000">
+        <div style="font-size:${15 * u}px;color:#fff">الوجبة الصح</div><div style="font-size:${17 * u}px;color:${C.mustard}">ع الطريق الصح</div></div>`
+    + `<div style="position:absolute;right:${8 * u}px;top:${49 * u}px;display:flex;align-items:center;gap:${2 * u}px;direction:rtl;font:900 ${4.6 * u}px Cairo;color:#fff;white-space:nowrap">
+        <span style="background:${C.mustard};color:${C.asph};border-radius:${1.4 * u}px;padding:${.2 * u}px ${2.6 * u}px ${.7 * u}px">معلش.. جاجنا فريش</span></div>`,
   back: u => qrBack(u, { band: 18, title: C.mustard, card: C.mustard, fg: C.asph, icon: C.red }),
   right: u => branches(u, 5, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.mustard, pillFg: C.asph }),
   left: u => `<img src="${MASCOT}" style="position:absolute;left:${10 * u}px;top:${8 * u}px;height:${56 * u}px;transform:rotate(-6deg)">`
