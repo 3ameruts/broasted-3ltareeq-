@@ -53,6 +53,45 @@ const branches = (u, y, { head, text, pin, pill, pillFg }) =>
 const logo = (u, x, y, w, st = '') => `<img src="${LOGO}" style="position:absolute;left:${x * u}px;top:${y * u}px;width:${w * u}px;${st}">`;
 const logoC = (u, y, w, cx = null, st = '') => logo(u, (cx ?? 0) - w / 2 + (cx == null ? 0 : 0), y, w, st);
 
+
+// ---------- motion pieces ----------
+let GID = 0;
+// speed streaks trailing to the right of x (things move left, the way Arabic reads)
+const speed = (u, x, y, len, n, color, gap = 3.2, op = .85, w = 1.3) => {
+  const id = 'sp' + (++GID), L = [1, .62, .86, .5, .78, .58, .92, .66];
+  return `<svg style="position:absolute;left:${x * u}px;top:${y * u}px;overflow:visible" width="${len * u}" height="${n * gap * u}" viewBox="0 0 ${len} ${n * gap}">
+    <defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="${len}" y1="0" y2="0"><stop offset="0" stop-color="${color}" stop-opacity="${op}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    ${Array.from({ length: n }, (_, i) => `<line x1="${i % 2 ? 3 : 0}" x2="${len * L[i % 8]}" y1="${i * gap + gap / 2}" y2="${i * gap + gap / 2}" stroke="url(#${id})" stroke-width="${w}" stroke-linecap="round"/>`).join('')}</svg>`;
+};
+// delivery scooter facing left with the mascot riding it; (x, y) = top-left, w = width (mm)
+const scooter = (u, x, y, w, { body = C.cream, box = C.mustard, stripe = C.red, dark = '#1d1210', rot = 0, logoBox = true } = {}) => {
+  const s = w / 120;
+  return `<div style="position:absolute;left:${x * u}px;top:${y * u}px;width:${w * u}px;height:${80 * s * u}px;transform:rotate(${rot}deg);transform-origin:50% 100%">
+   <svg style="position:absolute;left:0;top:0" width="${w * u}" height="${80 * s * u}" viewBox="0 0 120 80">
+    <g stroke="${dark}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+     <rect x="80" y="8" width="34" height="32" rx="3" fill="${box}"/><rect x="80" y="30" width="34" height="5" fill="${stripe}" stroke="none"/>
+     <path d="M24 64 L37 22" fill="none" stroke-width="3.6"/><path d="M30 21 L45 18" fill="none" stroke-width="3.6"/>
+     <path d="M30 60 Q32 40 45 37 L58 52 L96 52 Q111 52 111 62 L107 66 L40 66 Z" fill="${body}"/>
+     <rect x="64" y="45" width="32" height="8" rx="3.5" fill="${dark}"/>
+     <circle cx="22" cy="66" r="12.5" fill="${dark}"/><circle cx="96" cy="66" r="12.5" fill="${dark}"/>
+    </g>
+    <circle cx="22" cy="66" r="5" fill="#d9d2cc"/><circle cx="96" cy="66" r="5" fill="#d9d2cc"/><circle cx="39" cy="35" r="3.4" fill="#FFE7AE"/>
+   </svg>
+   ${logoBox ? `<img src="${LOGO}" style="position:absolute;left:${82 * s * u}px;top:${11 * s * u}px;width:${30 * s * u}px">` : ''}
+   <img src="${MASCOT}" style="position:absolute;left:${58 * s * u}px;top:${2 * s * u}px;height:${48 * s * u}px;transform:rotate(-14deg);filter:drop-shadow(0 ${.5 * u}px ${.4 * u}px rgba(0,0,0,.3))">
+  </div>`;
+};
+// road sign on a pole; dir: 'l' | 'r' | 'u'
+const roadSign = (u, cx, top, w, h, t, dir, pole) => {
+  const pt = 6, shape = dir === 'l' ? `polygon(${pt * u}px 0,100% 0,100% 100%,${pt * u}px 100%,0 50%)` : dir === 'r' ? `polygon(0 0,calc(100% - ${pt * u}px) 0,100% 50%,calc(100% - ${pt * u}px) 100%,0 100%)` : 'none';
+  const arrow = dir === 'l' ? '&#8592;' : dir === 'r' ? '&#8594;' : '&#8593;';
+  return A(u, cx - .9, top + h - 1, 1.8, pole, 'background:linear-gradient(90deg,#d8d8d8,#fff,#bbb)')
+    + `<div style="position:absolute;left:${(cx - w / 2) * u}px;top:${(top + 1.2) * u}px;width:${w * u}px;height:${h * u}px;background:rgba(0,0,0,.35);clip-path:${shape}"></div>`
+    + `<div style="position:absolute;left:${(cx - w / 2) * u}px;top:${top * u}px;width:${w * u}px;height:${h * u}px;background:${C.mustard};clip-path:${shape};display:flex;align-items:center;justify-content:center;gap:${1.4 * u}px;direction:rtl;
+       box-shadow:inset 0 0 0 ${.9 * u}px ${C.red}">
+       ${dir === 'r' ? `<span style="font:900 ${6 * u}px Cairo;color:${C.red}">${arrow}</span>` : ''}<span style="font:900 ${4.8 * u}px Cairo;color:${C.red};white-space:nowrap">${t}</span>${dir !== 'r' ? `<span style="font:900 ${6 * u}px Cairo;color:${C.red}">${arrow}</span>` : ''}</div>`;
+};
+
 // ---------- the four concepts ----------
 // each face(u) returns inner HTML for its own W x H box (mm). `bg` fills the face plus its bleed.
 const D = [];
@@ -62,11 +101,17 @@ D.push({
   name: 'ع الطريق', note: 'نفس روح السطل: أحمر البراند، والشارع ملفوف حوالين العلبة كلها من تحت ومكمّل من جهة لجهة، واللوغو كبير على الغطا.',
   bg: `radial-gradient(ellipse at 50% 35%, ${C.redHi}, ${C.red} 60%, ${C.redLo})`, flood: C.red,
   band: 26, wallBand: (u, w, x0) => A(u, 0, 64, w, 26, '', roadSvg(u, w, 26, { x0 })),
-  lid: u => A(u, 0, 0, 200, 120, 'background:repeating-linear-gradient(120deg,rgba(255,255,255,.05) 0 7mm,transparent 7mm 18mm)') + logo(u, 45, 6, 110, 'filter:drop-shadow(0 1.2mm 1.4mm rgba(0,0,0,.35))')
-    + T(u, 74, 10.5, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:${C.mustard};text-shadow:0 ${.8 * u}px 0 ${C.deep}`) + A(u, 0, 96, 200, 24, '', roadSvg(u, 200, 24)),
+  lid: u => A(u, 0, 0, 200, 120, 'background:repeating-linear-gradient(120deg,rgba(255,255,255,.05) 0 7mm,transparent 7mm 18mm)')
+    + speed(u, 140, 12, 56, 9, '#fff', 5, .4, 2.4)
+    + logo(u, 40, 4, 112, 'transform:rotate(-4deg);filter:drop-shadow(0 1.2mm 1.4mm rgba(0,0,0,.35))')
+    + `<div style="position:absolute;left:${60 * u}px;top:${72 * u}px;transform:rotate(-3deg);font:400 ${10.5 * u}px Lalezar;color:${C.mustard};text-shadow:0 ${.8 * u}px 0 ${C.deep};white-space:nowrap">معلش.. جاجنا فريش</div>`
+    + A(u, 0, 96, 200, 24, '', roadSvg(u, 200, 24)) + speed(u, 50, 88, 50, 4, '#fff', 3, .85, 1.2) + scooter(u, 14, 81.5, 38),
   tuck: u => T(u, 9, 9, 'بالهنا والعافية', `font-family:Lalezar;color:${C.mustard}`),
-  front: u => T(u, 9, 14, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:${C.mustard};text-shadow:0 ${.9 * u}px 0 ${C.deep}`)
-    + T(u, 36, 6.4, 'سخن ومقرمش.. وع طريقك', 'font-family:Cairo;font-weight:900;color:#fff'),
+  front: u => A(u, 0, 0, 200, 64, 'background:repeating-linear-gradient(120deg,rgba(255,255,255,.05) 0 7mm,transparent 7mm 18mm)')
+    + speed(u, 72, 34, 52, 7, '#fff', 3.6, .75, 1.6) + scooter(u, 6, 31.5, 70) + speed(u, 74, 69, 44, 3, C.mustard, 3, .95, 1.2)
+    + `<div style="position:absolute;right:${7 * u}px;top:${3 * u}px;text-align:right;direction:rtl;transform:skewX(-7deg);line-height:.95;font-family:Lalezar;text-shadow:0 ${1 * u}px 0 ${C.deep}">
+        <div style="font-size:${12 * u}px;color:#fff">معلش..</div><div style="font-size:${17 * u}px;color:${C.mustard}">جاجنا فريش</div></div>`
+    + `<div style="position:absolute;right:${9 * u}px;top:${46 * u}px;transform:rotate(-3deg);background:${C.cream};color:${C.red};border-radius:${6 * u}px;padding:${.4 * u}px ${4 * u}px ${1 * u}px;font:900 ${4.8 * u}px Cairo;white-space:nowrap;box-shadow:0 ${1 * u}px 0 ${C.deep}">سخن ومقرمش.. وع طريقك</div>`,
   back: u => qrBack(u, { band: 26, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
   right: u => branches(u, 4, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.cream, pillFg: C.red }),
   left: u => logo(u, 18, 5, 84, 'filter:drop-shadow(0 1mm 1.2mm rgba(0,0,0,.35))') + T(u, 56, 4.2, HOURS, 'font-family:Cairo;font-weight:700;color:#fff'),
@@ -89,8 +134,13 @@ D.push({
       + `<div style="position:absolute;left:${8 * u}px;top:${8 * u}px;font:400 ${13 * u}px Lalezar;color:${C.red};line-height:1;text-align:right;direction:rtl">معلش..<br>جاجنا فريش</div>`;
   },
   tuck: u => stripe(u, 200, 0, 30),
-  front: u => stripe(u, 200, 0, 4) + T(u, 18, 19, 'وقّف.. وخوذ جاجك', `font-family:Lalezar;color:${C.mustard};text-shadow:0 ${1 * u}px 0 #000`)
-    + T(u, 51, 5, 'معلش.. جاجنا فريش', 'font-family:Cairo;font-weight:900;color:#fff'),
+  front: u => stripe(u, 200, 0, 4)
+    + speed(u, 46, 20, 44, 9, C.mustard, 4.2, .9, 1.8)
+    + `<img src="${MASCOT}" style="position:absolute;left:${16 * u}px;top:${9 * u}px;height:${58 * u}px;transform:rotate(-16deg);filter:drop-shadow(${1.4 * u}px ${1.4 * u}px 0 rgba(0,0,0,.45))">`
+    + [[44, 66, 3.2], [52, 69, 2.2], [40, 70, 1.8]].map(([x, y, r]) => `<div style="position:absolute;left:${(x - r) * u}px;top:${(y - r) * u}px;width:${2 * r * u}px;height:${2 * r * u}px;border-radius:50%;background:rgba(255,255,255,.35)"></div>`).join('')
+    + `<div style="position:absolute;right:${8 * u}px;top:${7 * u}px;text-align:right;direction:rtl;transform:skewX(-8deg);line-height:.95;font-family:Lalezar;text-shadow:0 ${1 * u}px 0 #000">
+        <div style="font-size:${14 * u}px;color:#fff">وقّف..</div><div style="font-size:${19 * u}px;color:${C.mustard}">وخوذ جاجك</div></div>`
+    + `<div style="position:absolute;right:${10 * u}px;top:${54 * u}px;font:900 ${5 * u}px Cairo;color:#fff;white-space:nowrap">معلش.. جاجنا فريش</div>`,
   back: u => qrBack(u, { band: 18, title: C.mustard, card: C.mustard, fg: C.asph, icon: C.red }),
   right: u => branches(u, 5, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.mustard, pillFg: C.asph }),
   left: u => `<img src="${MASCOT}" style="position:absolute;left:${10 * u}px;top:${8 * u}px;height:${56 * u}px;transform:rotate(-6deg)">`
@@ -103,7 +153,7 @@ D.push({
 const sign = (u, t, cx, cy, s = 1) => `<div style="position:absolute;left:${cx * u}px;top:${cy * u}px;transform:translate(-50%,-50%);background:${C.mustard};color:${C.red};border:${.8 * u * s}px solid ${C.red};border-radius:${2 * u}px;padding:${.3 * u}px ${2.6 * u * s}px ${1 * u}px;font:900 ${4.6 * u * s}px Cairo;white-space:nowrap;box-shadow:0 ${.8 * u}px 0 rgba(0,0,0,.4)">${t}</div>`;
 const roundabout = (u, cx, cy, r, lw) => `<svg style="position:absolute;left:${(cx - r) * u}px;top:${(cy - r) * u}px" width="${2 * r * u}" height="${2 * r * u}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}">
   <circle r="${r}" fill="${C.asph}"/><circle r="${r - .6}" fill="none" stroke="${C.mustard}" stroke-width="1.2"/><circle r="${r * .79}" fill="${C.cream}"/>
-  <circle r="${r * .885}" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="3.2 2.6"/></svg>` + logo(u, cx - lw / 2, cy - lw * LOGO_R / 2, lw);
+  ${Array.from({ length: 10 }, (_, k) => { const a = k * 36, rm = r * .895, c = r * .045; return `<path transform="rotate(${a}) translate(${rm} 0)" d="M ${-c * 1.4} ${-c} L 0 ${c * .6} L ${c * 1.4} ${-c}" fill="none" stroke="#fff" stroke-width="${c * .9}" stroke-linecap="round" stroke-linejoin="round"/>`; }).join('')}</svg>` + logo(u, cx - lw / 2, cy - lw * LOGO_R / 2, lw);
 D.push({
   name: 'الدوّار', note: 'الغطا تقاطع شوارع من فوق واللوغو بنص الدوّار، وحواليه يافطات فروعنا. الجوانب حمرا والشارع لافف حواليها، ولسان الطيّة ممر مشاة.',
   bg: C.red, flood: C.red, band: 22,
@@ -120,10 +170,8 @@ D.push({
       + `<div style="position:absolute;left:${170 * u}px;top:${102 * u}px;transform:translate(-50%,-50%);font:400 ${8 * u}px Lalezar;color:${C.mustard};text-align:center;line-height:1;white-space:nowrap">معلش..<br>جاجنا فريش</div>`;
   },
   tuck: u => `<div style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,#fff 0 ${4 * u}px,${C.asph} ${4 * u}px ${8 * u}px)"></div>`,
-  front: u => `<div style="position:absolute;left:0;right:0;top:${10 * u}px;display:flex;justify-content:center;gap:${6 * u}px;direction:rtl">${BR.map(b =>
-    `<div style="background:${C.cream};border:${1 * u}px solid ${C.mustard};border-radius:${2.6 * u}px;padding:${1 * u}px ${3 * u}px ${2 * u}px;text-align:center;box-shadow:0 ${1.2 * u}px 0 ${C.deep};width:${52 * u}px">
-      <div style="font:700 ${3.6 * u}px Cairo;color:${C.ink}">فرع</div><div style="font:900 ${6 * u}px Cairo;color:${C.red};white-space:nowrap;line-height:1.2">${b}</div></div>`).join('')}</div>`
-    + T(u, 41, 8.5, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:${C.mustard};text-shadow:0 ${.8 * u}px 0 ${C.deep}`),
+  front: u => T(u, 3, 9, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:${C.mustard};text-shadow:0 ${.8 * u}px 0 ${C.deep}`)
+    + roadSign(u, 160, 24, 58, 15, BR[0], 'r', 44) + roadSign(u, 100, 30, 50, 15, BR[1], 'u', 38) + roadSign(u, 40, 24, 58, 15, BR[2], 'l', 44),
   back: u => qrBack(u, { band: 22, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
   right: u => A(u, 18, 6, 84, 52, `background:${C.mustard};border:${1.2 * u}px solid #fff;border-radius:${4 * u}px;box-shadow:0 ${1.2 * u}px 0 ${C.deep}`,
       T(u, 4, 5, 'اطلب على', `font-family:Cairo;font-weight:900;color:${C.red}`) + T(u, 13, 9.4, PHONE, `font-family:Cairo;font-weight:900;color:${C.red};direction:ltr`)
@@ -147,11 +195,15 @@ D.push({
   wallBand: (u, w, x0) => A(u, 0, 70, w, 20, '', roadSvg(u, w, 20, { bg: C.deep, edge: C.redHi, dash: C.mustard, x0 })),
   lid: u => A(u, 0, 0, 200, 120, `background:${C.cream}`) + `<svg style="position:absolute;inset:0" width="${200 * u}" height="${120 * u}" viewBox="0 0 200 120">${mapLines(200, 120, 0)}
       <path d="M -6 94 L 206 40" stroke="${C.red}" stroke-width="20"/><path d="M -6 94 L 206 40" stroke="${C.mustard}" stroke-width="1.4" stroke-dasharray="7 5"/></svg>`
+    + `<svg style="position:absolute;inset:0" width="${200 * u}" height="${120 * u}" viewBox="0 0 200 120"><path d="M 30 30 Q 44 48 60 56 M 170 24 Q 160 40 146 48 M 34 104 Q 48 96 62 90" fill="none" stroke="${C.red}" stroke-width="1.3" stroke-dasharray="1 2.6" stroke-linecap="round"/></svg>`
     + pinL(u, 30, 26, BR[0]) + pinL(u, 170, 20, BR[1]) + pinL(u, 34, 108, BR[2])
+    + scooter(u, 158, 28.5, 30, { rot: -14, logoBox: false, body: C.mustard, box: C.red, stripe: C.cream }) + `<div style="position:absolute;left:${188 * u}px;top:${44 * u}px;transform:rotate(-14deg);transform-origin:0 0">${speed(u, 0, 0, 18, 3, '#fff', 2.4, .9, .9)}</div>`
     + A(u, 52, 40, 96, null, `background:#fff;border-radius:${7 * u}px;padding:${3 * u}px ${5 * u}px;box-shadow:0 ${2 * u}px ${5 * u}px rgba(90,0,4,.25);border:${1.2 * u}px solid ${C.red}`, `<img src="${LOGO}" style="width:100%;display:block">`),
   tuck: u => `<svg style="position:absolute;inset:0" width="${200 * u}" height="${30 * u}" viewBox="0 0 200 30"><rect width="200" height="30" fill="${C.cream}"/>${mapLines(200, 30, 6)}</svg>`,
-  front: u => T(u, 8, 15, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:#fff;text-shadow:0 ${1 * u}px 0 ${C.deep}`)
-    + T(u, 43, 5.4, '3 فروع بإربد · من 12 الظهر لـ 3 الفجر', `font-family:Cairo;font-weight:700;color:${C.mustard}`),
+  front: u => T(u, 3, 14, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:#fff;text-shadow:0 ${1 * u}px 0 ${C.deep}`)
+    + `<svg style="position:absolute;left:0;top:0" width="${200 * u}" height="${70 * u}" viewBox="0 0 200 70"><path d="M 2 44 C 30 30, 60 52, 100 42 S 168 30, 198 44" fill="none" stroke="${C.mustard}" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/></svg>`
+    + pinL(u, 44, 42, BR[2], C.mustard, C.deep) + pinL(u, 100, 44, BR[1], C.mustard, C.deep) + pinL(u, 156, 38, BR[0], C.mustard, C.deep)
+    + T(u, 57, 4.4, HOURS, `font-family:Cairo;font-weight:700;color:${C.mustard}`),
   back: u => qrBack(u, { band: 20, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
   right: u => branches(u, 6, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.cream, pillFg: C.red }),
   left: u => A(u, 24, 6, 72, null, `background:#fff;border-radius:${6 * u}px;padding:${3 * u}px ${5 * u}px;border:${1.2 * u}px solid ${C.mustard}`, `<img src="${LOGO}" style="width:100%;display:block">`)
