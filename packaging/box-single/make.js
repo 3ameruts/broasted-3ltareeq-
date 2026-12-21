@@ -156,10 +156,7 @@ D.push({
   back: u => qrBack(u, { band: 24, title: K.cream, card: K.cream, fg: K.road, icon: K.red }),
   right: u => chevrons(u, 0, 0, 120, 7, K.road, K.line, 7) + branches(u, 11, { head: K.line, text: K.cream, pin: K.line, pill: K.cream, pillFg: K.red }),
   left: u => chevrons(u, 0, 0, 120, 7, K.road, K.line, 7)
-    + `<img src="${MASCOT}" style="position:absolute;left:${10 * u}px;top:${11 * u}px;height:${50 * u}px">`
-    + `<div style="position:absolute;left:${40 * u}px;top:${17 * u}px;width:${72 * u}px;text-align:center;direction:rtl;font-family:Lalezar;line-height:1.1">
-        <div style="font-size:${7 * u}px;color:${K.line}">مفتوحين كل يوم</div>
-        <div style="font:900 ${5 * u}px Cairo;color:${K.cream};margin-top:${2 * u}px">من 12 الظهر</div><div style="font:900 ${5 * u}px Cairo;color:${K.cream}">لـ 3 الفجر</div></div>`,
+    + logo(u, 15, 11, 90),
   base: u => logo(u, 70, 40, 60),
 });
 
