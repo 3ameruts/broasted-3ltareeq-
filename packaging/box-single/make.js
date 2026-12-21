@@ -1,0 +1,283 @@
+// Single-meal box, 4 concepts on the real die-line: 20 x 12 x 9 cm, lid 20 x 12, tuck tab 20 x 3.
+// Every face is drawn in millimetres (u = px per mm), so the same art feeds the 3D mockup,
+// the flat face sheet and the true-size print PDF.
+const fs = require('fs'), path = require('path'), QR = require('qrcode');
+const { chromium } = require('playwright');
+const DIR = __dirname, OUT = path.join(DIR, 'out2'); fs.mkdirSync(OUT, { recursive: true });
+const FONTS = '/home/user/broasted-3ltareeq-/video/posts/node_modules/@fontsource';
+const img = f => 'data:image/png;base64,' + fs.readFileSync(path.join(DIR, f)).toString('base64');
+const LOGO = img('logo.png'), MASCOT = img('mascot.png'), LOGO_R = 413 / 700, MASCOT_R = 1195 / 607;
+const font = (fam, file, w) => `@font-face{font-family:'${fam}';src:url('data:font/woff2;base64,${fs.readFileSync(`${FONTS}/${file}`).toString('base64')}') format('woff2');font-weight:${w};}`;
+const CSS_FONTS = font('Cairo', 'cairo/files/cairo-arabic-700-normal.woff2', 700) + font('Cairo', 'cairo/files/cairo-arabic-900-normal.woff2', 900)
+  + font('Cairo', 'cairo/files/cairo-latin-700-normal.woff2', 700) + font('Cairo', 'cairo/files/cairo-latin-900-normal.woff2', 900)
+  + font('Lalezar', 'lalezar/files/lalezar-arabic-400-normal.woff2', 400) + font('Lalezar', 'lalezar/files/lalezar-latin-400-normal.woff2', 400);
+
+const C = { red: '#AE070E', redHi: '#C3171A', redLo: '#8E050B', deep: '#5c0a07', mustard: '#FAB64C', cream: '#FFF6E6', asph: '#3b1d16', ink: '#2a2528' };
+const LINKS = [['اطلب أونلاين', 'https://order.broasted3ltareeq.com', 'web'], ['إنستغرام', 'https://www.instagram.com/broasted_3ltareeq', 'ig'], ['فيسبوك', 'https://www.facebook.com/brosted3ltareeq/', 'fb']];
+const ICON = {
+  web: '<path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 0c3 3 3 17 0 20m0-20c-3 3-3 17 0 20M2 12h20" fill="none" stroke="currentColor" stroke-width="2"/>',
+  ig: '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/>',
+  fb: '<path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.3V10H7v4h3v8h4v-8h3l1-4h-4V8.6c0-.4.3-.6.6-.6z" fill="currentColor"/>',
+  pin: '<path d="M12 0C5.4 0 0 5.2 0 11.7 0 20.5 12 32 12 32s12-11.5 12-20.3C24 5.2 18.6 0 12 0z" fill="currentColor"/><circle cx="12" cy="11.5" r="5" fill="#fff" opacity=".9"/>',
+  phone: '<path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 013 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" fill="currentColor"/>',
+};
+const BR = ['دوار العيادات', 'دوار الدرة', 'مجمع عمّان'];
+const PHONE = '0792892666', HOURS = 'كل يوم من 12 الظهر لـ 3 الفجر', SITE = 'order.broasted3ltareeq.com';
+const QRS = {};
+async function loadQr() { for (const l of LINKS) QRS[l[2]] = await QR.toString(l[1], { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff00' } }); }
+const qr = (k, s, color) => QRS[k].replace('<svg', `<svg width="${s}" height="${s}" style="display:block;color:${color}"`).replace(/stroke="#000000"/g, `stroke="${color}"`).replace(/fill="#000000"/g, `fill="${color}"`);
+const icon = (k, s, color) => `<svg width="${s}" height="${s}" viewBox="0 0 24 ${k === 'pin' ? 32 : 24}" style="color:${color};flex:none">${ICON[k]}</svg>`;
+
+// ---------- shared pieces, all in mm ----------
+const A = (u, x, y, w, h, st = '', inner = '') => `<div style="position:absolute;left:${x * u}px;top:${y * u}px;${w != null ? `width:${w * u}px;` : ''}${h != null ? `height:${h * u}px;` : ''}${st}">${inner}</div>`;
+const T = (u, y, size, text, st = '', x = 0, w = null) => `<div style="position:absolute;left:${x * u}px;top:${y * u}px;${w != null ? `width:${w * u}px` : 'right:0;left:0'};text-align:center;font-size:${size * u}px;line-height:1.15;white-space:nowrap;${st}">${text}</div>`;
+// road band: asphalt, yellow edges, white dashes. x0 lets the dashes line up around corners
+const roadSvg = (u, w, h, { bg = C.asph, edge = C.mustard, dash = '#fff', x0 = 0 } = {}) =>
+  `<svg width="${w * u}" height="${h * u}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block">
+    <rect width="${w}" height="${h}" fill="${bg}"/><rect y="${h * .13}" width="${w}" height="${h * .045}" fill="${edge}"/><rect y="${h * .825}" width="${w}" height="${h * .045}" fill="${edge}"/>
+    <line x1="${-x0}" x2="${w}" y1="${h / 2}" y2="${h / 2}" stroke="${dash}" stroke-width="${h * .075}" stroke-dasharray="12 9" stroke-dashoffset="${x0}"/></svg>`;
+
+// the 3 QR codes for the back wall (200 x 90 mm), above a bottom band of `band` mm
+const qrBack = (u, { band, title, card, fg, icon: ic }) => {
+  const q = 23, cw = 40, gap = 9, x0 = (200 - (cw * 3 + gap * 2)) / 2, top = 14;
+  return T(u, 4.5, 5.6, 'امسح واطلب، وتابعنا', `font-family:Cairo;font-weight:900;color:${title}`)
+    + LINKS.map((l, i) => A(u, x0 + i * (cw + gap), top, cw, 35, `background:${card};border-radius:${3 * u}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${1.6 * u}px`,
+      qr(l[2], q * u, fg) + `<div style="display:flex;align-items:center;gap:${1 * u}px;font:700 ${3.8 * u}px Cairo;color:${fg};direction:rtl">${icon(l[2], 3.8 * u, ic)}${l[0]}</div>`)).join('')
+    + T(u, 52.5, 3.6, `${SITE}&nbsp;&nbsp;·&nbsp;&nbsp;${PHONE}`, `font-family:Cairo;font-weight:700;color:${title};direction:ltr`);
+};
+const branches = (u, y, { head, text, pin, pill, pillFg }) =>
+  T(u, y, 5.4, 'فروعنا بإربد', `font-family:Cairo;font-weight:900;color:${head}`)
+  + `<div style="position:absolute;left:0;right:0;top:${(y + 8.5) * u}px;display:flex;flex-direction:column;align-items:center;gap:${.6 * u}px;direction:rtl">${BR.map(b =>
+    `<div style="display:flex;align-items:center;gap:${1.4 * u}px;font:700 ${4.6 * u}px Cairo;color:${text}">${icon('pin', 3.6 * u, pin)}${b}</div>`).join('')}</div>`
+  + `<div style="position:absolute;left:0;right:0;top:${(y + 37) * u}px;display:flex;justify-content:center"><div style="display:flex;align-items:center;gap:${1.4 * u}px;background:${pill};color:${pillFg};border-radius:${9 * u}px;padding:${.6 * u}px ${4 * u}px ${1 * u}px;font:900 ${5.6 * u}px Cairo;direction:ltr">${icon('phone', 4.4 * u, pillFg)}${PHONE}</div></div>`;
+const logo = (u, x, y, w, st = '') => `<img src="${LOGO}" style="position:absolute;left:${x * u}px;top:${y * u}px;width:${w * u}px;${st}">`;
+const logoC = (u, y, w, cx = null, st = '') => logo(u, (cx ?? 0) - w / 2 + (cx == null ? 0 : 0), y, w, st);
+
+// ---------- the four concepts ----------
+// each face(u) returns inner HTML for its own W x H box (mm). `bg` fills the face plus its bleed.
+const D = [];
+
+// 1 — ع الطريق: the bucket's look, road wrapped around the bottom of every wall
+D.push({
+  name: 'ع الطريق', note: 'نفس روح السطل: أحمر البراند، والشارع ملفوف حوالين العلبة كلها من تحت ومكمّل من جهة لجهة، واللوغو كبير على الغطا.',
+  bg: `radial-gradient(ellipse at 50% 35%, ${C.redHi}, ${C.red} 60%, ${C.redLo})`, flood: C.red,
+  band: 26, wallBand: (u, w, x0) => A(u, 0, 64, w, 26, '', roadSvg(u, w, 26, { x0 })),
+  lid: u => A(u, 0, 0, 200, 120, 'background:repeating-linear-gradient(120deg,rgba(255,255,255,.05) 0 7mm,transparent 7mm 18mm)') + logo(u, 45, 6, 110, 'filter:drop-shadow(0 1.2mm 1.4mm rgba(0,0,0,.35))')
+    + T(u, 74, 10.5, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:${C.mustard};text-shadow:0 ${.8 * u}px 0 ${C.deep}`) + A(u, 0, 96, 200, 24, '', roadSvg(u, 200, 24)),
+  tuck: u => T(u, 9, 9, 'بالهنا والعافية', `font-family:Lalezar;color:${C.mustard}`),
+  front: u => T(u, 9, 14, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:${C.mustard};text-shadow:0 ${.9 * u}px 0 ${C.deep}`)
+    + T(u, 36, 6.4, 'سخن ومقرمش.. وع طريقك', 'font-family:Cairo;font-weight:900;color:#fff'),
+  back: u => qrBack(u, { band: 26, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
+  right: u => branches(u, 4, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.cream, pillFg: C.red }),
+  left: u => logo(u, 18, 5, 84, 'filter:drop-shadow(0 1mm 1.2mm rgba(0,0,0,.35))') + T(u, 56, 4.2, HOURS, 'font-family:Cairo;font-weight:700;color:#fff'),
+  base: u => logo(u, 70, 40, 60, 'opacity:.9'),
+});
+
+// 2 — الطريق المتعرّج: mustard lid with a winding road and the mascot, asphalt walls
+const stripe = (u, w, y, h) => A(u, 0, y, w, h, `background:repeating-linear-gradient(90deg,${C.mustard} 0 ${6 * u}px,${C.asph} ${6 * u}px ${12 * u}px)`);
+D.push({
+  name: 'الطريق المتعرّج', note: 'غطا خردلي عليه شارع بيلفّ والجاجة ماشية عليه. الجوانب لون الشارع، وخط أبيض متقطّع لافف العلبة كلها.',
+  bg: C.asph, flood: C.asph, band: 18,
+  wallBand: (u, w, x0) => stripe(u, w, 85, 5) + `<svg style="position:absolute;left:0;top:${76 * u}px" width="${w * u}" height="${2 * u}" viewBox="0 0 ${w} 2"><line x1="0" x2="${w}" y1="1" y2="1" stroke="#fff" stroke-width="1.1" stroke-dasharray="9 6" stroke-dashoffset="${x0}"/></svg>`,
+  lid: u => {
+    const p = 'M -10 102 C 40 102, 36 34, 92 38 S 160 92, 212 30';
+    return A(u, 0, 0, 200, 120, `background:${C.mustard}`) + `<svg style="position:absolute;inset:0" width="${200 * u}" height="${120 * u}" viewBox="0 0 200 120">
+      <path d="${p}" fill="none" stroke="${C.asph}" stroke-width="26" stroke-linecap="round"/><path d="${p}" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="7 5"/>
+      ${[[16, 14], [186, 108], [128, 12], [24, 62], [150, 112]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="${C.red}" opacity=".5"/>`).join('')}</svg>`
+      + `<img src="${MASCOT}" style="position:absolute;left:${84 * u}px;top:${2 * u}px;height:${38 * u}px;transform:rotate(-8deg);filter:drop-shadow(0 1mm 1mm rgba(0,0,0,.3))">`
+      + A(u, 118, 74, 74, null, `background:#fff;border-radius:${6 * u}px;padding:${3 * u}px ${4 * u}px;box-shadow:0 ${1.6 * u}px 0 ${C.red}`, `<img src="${LOGO}" style="width:100%;display:block">`)
+      + `<div style="position:absolute;left:${8 * u}px;top:${8 * u}px;font:400 ${13 * u}px Lalezar;color:${C.red};line-height:1;text-align:right;direction:rtl">معلش..<br>جاجنا فريش</div>`;
+  },
+  tuck: u => stripe(u, 200, 0, 30),
+  front: u => stripe(u, 200, 0, 4) + T(u, 18, 19, 'وقّف.. وخوذ جاجك', `font-family:Lalezar;color:${C.mustard};text-shadow:0 ${1 * u}px 0 #000`)
+    + T(u, 51, 5, 'معلش.. جاجنا فريش', 'font-family:Cairo;font-weight:900;color:#fff'),
+  back: u => qrBack(u, { band: 18, title: C.mustard, card: C.mustard, fg: C.asph, icon: C.red }),
+  right: u => branches(u, 5, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.mustard, pillFg: C.asph }),
+  left: u => `<img src="${MASCOT}" style="position:absolute;left:${10 * u}px;top:${8 * u}px;height:${56 * u}px;transform:rotate(-6deg)">`
+    + A(u, 40, 14, 72, null, `background:#fff;border-radius:${5 * u}px;padding:${2.5 * u}px ${3 * u}px;box-shadow:0 ${1.4 * u}px 0 ${C.mustard}`, `<img src="${LOGO}" style="width:100%;display:block">`)
+    + T(u, 60, 3.8, HOURS, `font-family:Cairo;font-weight:700;color:${C.mustard}`, 36, 80),
+  base: u => logo(u, 70, 40, 60, 'opacity:.9'),
+});
+
+// 3 — الدوّار: crossroads from above with the logo on the roundabout, branch signs
+const sign = (u, t, cx, cy, s = 1) => `<div style="position:absolute;left:${cx * u}px;top:${cy * u}px;transform:translate(-50%,-50%);background:${C.mustard};color:${C.red};border:${.8 * u * s}px solid ${C.red};border-radius:${2 * u}px;padding:${.3 * u}px ${2.6 * u * s}px ${1 * u}px;font:900 ${4.6 * u * s}px Cairo;white-space:nowrap;box-shadow:0 ${.8 * u}px 0 rgba(0,0,0,.4)">${t}</div>`;
+const roundabout = (u, cx, cy, r, lw) => `<svg style="position:absolute;left:${(cx - r) * u}px;top:${(cy - r) * u}px" width="${2 * r * u}" height="${2 * r * u}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}">
+  <circle r="${r}" fill="${C.asph}"/><circle r="${r - .6}" fill="none" stroke="${C.mustard}" stroke-width="1.2"/><circle r="${r * .79}" fill="${C.cream}"/>
+  <circle r="${r * .885}" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="3.2 2.6"/></svg>` + logo(u, cx - lw / 2, cy - lw * LOGO_R / 2, lw);
+D.push({
+  name: 'الدوّار', note: 'الغطا تقاطع شوارع من فوق واللوغو بنص الدوّار، وحواليه يافطات فروعنا. الجوانب حمرا والشارع لافف حواليها، ولسان الطيّة ممر مشاة.',
+  bg: C.red, flood: C.red, band: 22,
+  wallBand: (u, w, x0) => A(u, 0, 68, w, 22, '', roadSvg(u, w, 22, { x0 })),
+  lid: u => {
+    const cx = 100, cy = 60;
+    const zebra = (x, y, horiz) => [0, 1, 2, 3, 4].map(i => horiz ? `<rect x="${x}" y="${y + i * 4.6}" width="7" height="2.6" fill="#fff" opacity=".85"/>` : `<rect x="${x + i * 4.6}" y="${y}" width="2.6" height="7" fill="#fff" opacity=".85"/>`).join('');
+    return `<svg style="position:absolute;inset:0" width="${200 * u}" height="${120 * u}" viewBox="0 0 200 120">
+      <rect x="0" y="${cy - 12}" width="200" height="24" fill="${C.asph}"/><rect x="${cx - 12}" y="0" width="24" height="120" fill="${C.asph}"/>
+      <line x1="0" x2="200" y1="${cy}" y2="${cy}" stroke="#fff" stroke-width="1" stroke-dasharray="5 4"/><line x1="${cx}" x2="${cx}" y1="0" y2="120" stroke="#fff" stroke-width="1" stroke-dasharray="5 4"/>
+      ${zebra(cx - 11, 4, false)}${zebra(cx - 11, 109, false)}${zebra(8, cy - 11, true)}${zebra(185, cy - 11, true)}</svg>`
+      + roundabout(u, cx, cy, 44, 62)
+      + sign(u, BR[0], 30, 18) + sign(u, BR[1], 170, 18) + sign(u, BR[2], 30, 102)
+      + `<div style="position:absolute;left:${170 * u}px;top:${102 * u}px;transform:translate(-50%,-50%);font:400 ${8 * u}px Lalezar;color:${C.mustard};text-align:center;line-height:1;white-space:nowrap">معلش..<br>جاجنا فريش</div>`;
+  },
+  tuck: u => `<div style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,#fff 0 ${4 * u}px,${C.asph} ${4 * u}px ${8 * u}px)"></div>`,
+  front: u => `<div style="position:absolute;left:0;right:0;top:${10 * u}px;display:flex;justify-content:center;gap:${6 * u}px;direction:rtl">${BR.map(b =>
+    `<div style="background:${C.cream};border:${1 * u}px solid ${C.mustard};border-radius:${2.6 * u}px;padding:${1 * u}px ${3 * u}px ${2 * u}px;text-align:center;box-shadow:0 ${1.2 * u}px 0 ${C.deep};width:${52 * u}px">
+      <div style="font:700 ${3.6 * u}px Cairo;color:${C.ink}">فرع</div><div style="font:900 ${6 * u}px Cairo;color:${C.red};white-space:nowrap;line-height:1.2">${b}</div></div>`).join('')}</div>`
+    + T(u, 41, 8.5, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:${C.mustard};text-shadow:0 ${.8 * u}px 0 ${C.deep}`),
+  back: u => qrBack(u, { band: 22, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
+  right: u => A(u, 18, 6, 84, 52, `background:${C.mustard};border:${1.2 * u}px solid #fff;border-radius:${4 * u}px;box-shadow:0 ${1.2 * u}px 0 ${C.deep}`,
+      T(u, 4, 5, 'اطلب على', `font-family:Cairo;font-weight:900;color:${C.red}`) + T(u, 13, 9.4, PHONE, `font-family:Cairo;font-weight:900;color:${C.red};direction:ltr`)
+      + T(u, 30, 4.2, HOURS, `font-family:Cairo;font-weight:700;color:${C.ink}`) + T(u, 38, 3.6, SITE, `font-family:Cairo;font-weight:700;color:${C.red};direction:ltr`)),
+  left: u => roundabout(u, 60, 33, 29, 41),
+  base: u => logo(u, 70, 40, 60, 'opacity:.9'),
+});
+
+// 4 — خريطة إربد: cream street map with pins at the branches, red walls
+const mapLines = (w, h, seed) => {
+  let s = '';
+  for (let i = 0; i < 9; i++) s += `<path d="M ${-8 + i * 26 + seed} -4 L ${18 + i * 24 + seed} ${h + 4}" stroke="${C.red}" stroke-width="${i % 3 ? .7 : 1.8}" opacity="${i % 3 ? .25 : .42}"/>`;
+  for (let i = 0; i < 6; i++) s += `<path d="M -4 ${8 + i * 24} Q ${w / 2} ${i * 24 - 4} ${w + 4} ${16 + i * 23}" fill="none" stroke="${C.red}" stroke-width="${i % 2 ? .7 : 1.5}" opacity="${i % 2 ? .25 : .4}"/>`;
+  return s;
+};
+const pinL = (u, x, y, t, color = C.red, bg = C.cream) => `<svg width="${9 * u}" height="${12 * u}" viewBox="0 0 24 32" style="position:absolute;left:${(x - 4.5) * u}px;top:${(y - 12) * u}px;color:${color}">${ICON.pin}</svg>`
+  + `<div style="position:absolute;left:${x * u}px;top:${(y + .5) * u}px;transform:translateX(-50%);font:900 ${4 * u}px Cairo;color:${color};background:${bg};padding:0 ${1.6 * u}px;border-radius:${1.6 * u}px;white-space:nowrap">${t}</div>`;
+D.push({
+  name: 'خريطة إربد', note: 'غطا كريمي عليه خريطة شوارع ودبابيس مكان فروعنا، والشارع الأحمر بيقطع الغطا وبكمّل على الجوانب. نظيف وراقي.',
+  bg: C.red, flood: C.red, band: 20,
+  wallBand: (u, w, x0) => A(u, 0, 70, w, 20, '', roadSvg(u, w, 20, { bg: C.deep, edge: C.redHi, dash: C.mustard, x0 })),
+  lid: u => A(u, 0, 0, 200, 120, `background:${C.cream}`) + `<svg style="position:absolute;inset:0" width="${200 * u}" height="${120 * u}" viewBox="0 0 200 120">${mapLines(200, 120, 0)}
+      <path d="M -6 94 L 206 40" stroke="${C.red}" stroke-width="20"/><path d="M -6 94 L 206 40" stroke="${C.mustard}" stroke-width="1.4" stroke-dasharray="7 5"/></svg>`
+    + pinL(u, 30, 26, BR[0]) + pinL(u, 170, 20, BR[1]) + pinL(u, 34, 108, BR[2])
+    + A(u, 52, 40, 96, null, `background:#fff;border-radius:${7 * u}px;padding:${3 * u}px ${5 * u}px;box-shadow:0 ${2 * u}px ${5 * u}px rgba(90,0,4,.25);border:${1.2 * u}px solid ${C.red}`, `<img src="${LOGO}" style="width:100%;display:block">`),
+  tuck: u => `<svg style="position:absolute;inset:0" width="${200 * u}" height="${30 * u}" viewBox="0 0 200 30"><rect width="200" height="30" fill="${C.cream}"/>${mapLines(200, 30, 6)}</svg>`,
+  front: u => T(u, 8, 15, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:#fff;text-shadow:0 ${1 * u}px 0 ${C.deep}`)
+    + T(u, 43, 5.4, '3 فروع بإربد · من 12 الظهر لـ 3 الفجر', `font-family:Cairo;font-weight:700;color:${C.mustard}`),
+  back: u => qrBack(u, { band: 20, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
+  right: u => branches(u, 6, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.cream, pillFg: C.red }),
+  left: u => A(u, 24, 6, 72, null, `background:#fff;border-radius:${6 * u}px;padding:${3 * u}px ${5 * u}px;border:${1.2 * u}px solid ${C.mustard}`, `<img src="${LOGO}" style="width:100%;display:block">`)
+    + T(u, 61, 4, HOURS, 'font-family:Cairo;font-weight:700;color:#fff'),
+  base: u => logo(u, 70, 40, 60, 'opacity:.9'),
+});
+
+// ---------- face builder ----------
+// w x h mm face; b = bleed mm drawn on sides listed in `bl` (t r b l)
+const SIZE = { lid: [200, 120], tuck: [200, 30], front: [200, 90], back: [200, 90], right: [120, 90], left: [120, 90], base: [200, 120] };
+// where each wall starts along the wrap (front → right → back → left), so road dashes meet at the corners
+const WRAP = { front: 0, right: 200, back: 320, left: 520 };
+function face(d, k, u, b = 0, bl = [0, 0, 0, 0]) {
+  const [w, h] = SIZE[k], W = w + 2 * b, H = h + 2 * b;
+  const isWall = k in WRAP;
+  const band = isWall ? `<div style="position:absolute;left:0;top:${b * u}px;width:${W * u}px;height:${h * u}px">${d.wallBand(u, W, WRAP[k] - b)}</div>` : '';
+  const clip = `inset(${bl.map(v => (v ? 0 : b * u) + 'px').join(' ')})`;
+  return `<div style="position:relative;width:${W * u}px;height:${H * u}px;background:${k === 'tuck' || k === 'base' ? d.flood : d.bg};overflow:hidden;clip-path:${clip}">
+    ${band}<div style="position:absolute;left:${b * u}px;top:${b * u}px;width:${w * u}px;height:${h * u}px;direction:rtl">${d[k](u)}</div></div>`;
+}
+
+// ---------- 3D mockup ----------
+function mock(d, u, ry, rx = -26) {
+  const L = 200 * u, Dp = 120 * u, H = 90 * u, f = k => face(d, k, u);
+  const sh = a => `<div style="position:absolute;inset:0;background:rgba(0,0,0,${a})"></div>`;
+  return `<div style="perspective:${3200}px;width:${L}px;height:${H}px;position:relative">
+   <div style="position:absolute;left:${-40 * u}px;top:${H + 26 * u}px;width:${L + 80 * u}px;height:${36 * u}px;border-radius:50%;background:radial-gradient(closest-side,rgba(60,20,10,.32),transparent)"></div>
+   <div style="position:relative;width:${L}px;height:${H}px;transform-style:preserve-3d;transform:rotateX(${rx}deg) rotateY(${ry}deg)">
+    <div style="position:absolute;top:${(H - Dp) / 2}px;transform:rotateX(90deg) translateZ(${H / 2}px);backface-visibility:hidden">${f('lid')}</div>
+    <div style="position:absolute;transform:translateZ(${Dp / 2}px);backface-visibility:hidden">${f('front')}${sh(.04)}</div>
+    <div style="position:absolute;transform:rotateY(180deg) translateZ(${Dp / 2}px);backface-visibility:hidden">${f('back')}${sh(.04)}</div>
+    <div style="position:absolute;left:${(L - Dp) / 2}px;transform:rotateY(90deg) translateZ(${L / 2}px);backface-visibility:hidden">${f('right')}${sh(.17)}</div>
+    <div style="position:absolute;left:${(L - Dp) / 2}px;transform:rotateY(-90deg) translateZ(${L / 2}px);backface-visibility:hidden">${f('left')}${sh(.17)}</div>
+   </div></div>`;
+}
+// open box: lid raised to show the tuck flap and the fold
+function mockOpen(d, u, ry = -30, rx = -24) {
+  const L = 200 * u, Dp = 120 * u, H = 90 * u, f = k => face(d, k, u);
+  const sh = a => `<div style="position:absolute;inset:0;background:rgba(0,0,0,${a})"></div>`;
+  const inner = `<div style="position:absolute;inset:0;background:#fbf7ef"></div>`;
+  return `<div style="perspective:3200px;width:${L}px;height:${H}px;position:relative">
+   <div style="position:absolute;left:${-40 * u}px;top:${H + 26 * u}px;width:${L + 80 * u}px;height:${36 * u}px;border-radius:50%;background:radial-gradient(closest-side,rgba(60,20,10,.32),transparent)"></div>
+   <div style="position:relative;width:${L}px;height:${H}px;transform-style:preserve-3d;transform:rotateX(${rx}deg) rotateY(${ry}deg)">
+    <div style="position:absolute;top:${(H - Dp) / 2}px;width:${L}px;height:${Dp}px;transform:rotateX(90deg) translateZ(${-H / 2}px);background:#efe6d6"></div>
+    <div style="position:absolute;transform:rotateY(180deg) translateZ(${Dp / 2}px);backface-visibility:hidden">${f('back')}</div>
+    <div style="position:absolute;width:${L}px;height:${H}px;transform:translateZ(${-Dp / 2}px);background:#f6efe2"></div>
+    <div style="position:absolute;left:${(L - Dp) / 2}px;transform:rotateY(-90deg) translateZ(${L / 2}px);backface-visibility:hidden">${f('left')}${sh(.17)}</div>
+    <div style="position:absolute;left:${(L - Dp) / 2}px;width:${Dp}px;height:${H}px;transform:rotateY(-90deg) translateZ(${-L / 2}px);background:#f3eadb"></div>
+    <div style="position:absolute;left:${(L - Dp) / 2}px;transform:rotateY(90deg) translateZ(${L / 2}px);backface-visibility:hidden">${f('right')}${sh(.17)}</div>
+    <div style="position:absolute;left:${(L - Dp) / 2}px;width:${Dp}px;height:${H}px;transform:rotateY(90deg) translateZ(${-L / 2}px);background:#f3eadb"></div>
+    <div style="position:absolute;transform:translateZ(${Dp / 2}px);backface-visibility:hidden">${f('front')}${sh(.04)}</div>
+    <div style="position:absolute;width:${L}px;height:${H}px;transform:translateZ(${Dp / 2}px) rotateY(180deg);background:#f6efe2;backface-visibility:hidden"></div>
+    <!-- lid hinged on the back top edge, opened to ~105deg; its outside faces the back, the tuck flap points up -->
+    <div style="position:absolute;left:0;top:${-Dp - 30 * u}px;width:${L}px;height:${Dp + 30 * u}px;transform-origin:50% 100%;transform:translateZ(${-Dp / 2}px) rotateX(-15deg);transform-style:preserve-3d">
+      <div style="position:absolute;inset:0;background:#fbf7ef;backface-visibility:hidden"></div>
+      <div style="position:absolute;inset:0;transform:rotateY(180deg);backface-visibility:hidden">
+        <div style="transform:rotate(180deg)"><div>${f('lid')}</div><div style="transform-origin:top">${f('tuck')}</div></div></div>
+    </div>
+   </div></div>`;
+}
+
+// ---------- true-size print net (mm) ----------
+// layout from the die-line: x 0..380, y 0..450; tuck 0-30, lid 30-150, back 150-240, base 240-360, front 360-450
+const OUTLINE = [[90, 0], [290, 0], [290, 30], [330, 30], [330, 130], [310, 150], [320, 150], [320, 220], [310, 240], [380, 240], [380, 360], [320, 360], [320, 430], [310, 450],
+  [70, 450], [60, 430], [60, 360], [0, 360], [0, 240], [70, 240], [60, 220], [60, 150], [70, 150], [50, 130], [50, 30], [90, 30]];
+const FOLDS = [[90, 30, 290, 30], [90, 150, 290, 150], [90, 240, 290, 240], [90, 360, 290, 360], [90, 240, 90, 360], [290, 240, 290, 360], [90, 30, 90, 150], [290, 30, 290, 150], [90, 150, 90, 240], [290, 150, 290, 240], [90, 360, 90, 450], [290, 360, 290, 450]];
+function net(d, withDie) {
+  const u = 96 / 25.4, B = 3, M = 12; // css px per mm, bleed, page margin
+  const P = (x, y, k, rot, bl) => {
+    const [w, h] = SIZE[k], W = w + 2 * B, H = h + 2 * B, sw = rot % 180 ? h : w, shh = rot % 180 ? w : h;
+    const cx = M + x + sw / 2, cy = M + y + shh / 2;
+    return `<div style="position:absolute;left:${(cx - W / 2) * u}px;top:${(cy - H / 2) * u}px;transform:rotate(${rot}deg)">${face(d, k, u, B, bl)}</div>`;
+  };
+  const flood = OUTLINE.map(([x, y]) => `${M + x},${M + y}`).join(' ');
+  return `<div style="position:relative;width:${(380 + 2 * M) * u}px;height:${(450 + 2 * M) * u}px;background:#fff">
+    <svg style="position:absolute;inset:0" width="${(380 + 2 * M) * u}" height="${(450 + 2 * M) * u}" viewBox="0 0 ${380 + 2 * M} ${450 + 2 * M}">
+      <polygon points="${flood}" fill="${d.flood}" stroke="${d.flood}" stroke-width="${2 * B}" stroke-linejoin="miter"/></svg>
+    ${P(90, 0, 'tuck', 180, [1, 1, 0, 1])}${P(90, 30, 'lid', 180, [0, 0, 0, 0])}${P(90, 150, 'back', 0, [0, 0, 0, 0])}${P(90, 240, 'base', 0, [0, 0, 0, 0])}${P(90, 360, 'front', 180, [1, 0, 0, 0])}
+    ${P(0, 240, 'right', -90, [1, 1, 0, 1])}${P(290, 240, 'left', 90, [1, 1, 0, 1])}
+    ${withDie ? `<svg style="position:absolute;inset:0" width="${(380 + 2 * M) * u}" height="${(450 + 2 * M) * u}" viewBox="0 0 ${380 + 2 * M} ${450 + 2 * M}">
+      <polygon points="${flood}" fill="none" stroke="#00a2ff" stroke-width=".35"/>
+      ${FOLDS.map(([a, b2, c, e]) => `<line x1="${M + a}" y1="${M + b2}" x2="${M + c}" y2="${M + e}" stroke="#ff00c8" stroke-width=".35" stroke-dasharray="3 2"/>`).join('')}
+      <text x="${M}" y="${M - 4}" font-size="4" font-family="Cairo" fill="#555">${d.name} · 20×12×9 سم · قص: أزرق · طي: زهري متقطّع · نزيف 3 مم</text></svg>` : ''}
+  </div>`;
+}
+
+// ---------- presentation sheet ----------
+function sheet(d, n) {
+  const fu = 2.35; // faces
+  const lab = (t, s) => `<div style="font:700 17px Cairo;color:#8a7a72;margin-bottom:6px">${t} <span style="font-weight:700;color:#b3a59c">${s}</span></div>`;
+  const card = (k, t, s) => `<div>${lab(t, s)}<div style="box-shadow:0 8px 20px rgba(60,20,10,.22);border-radius:4px;overflow:hidden;width:max-content">${face(d, k, fu)}</div></div>`;
+  return `<div style="position:relative;width:2000px;height:1250px;background:#f3ece2;font-family:Cairo;direction:rtl;overflow:hidden">
+   <div style="position:absolute;right:60px;top:40px;left:60px;display:flex;align-items:center;gap:22px">
+     <div style="font:900 30px Cairo;color:${C.red};background:${C.mustard};border-radius:14px;padding:0 18px 6px">تصميم ${n}</div>
+     <div style="font:900 50px Cairo;color:${C.ink}">${d.name}</div>
+     <div style="margin-right:auto;font:700 20px Cairo;color:#9a8a82">علبة الوجبة الفردية · 20×12 سم وارتفاع 9 سم</div>
+     <img src="${LOGO}" style="width:150px">
+   </div>
+   <div style="position:absolute;right:60px;top:118px;width:1300px;font:700 22px Cairo;color:#5a4a44;line-height:1.6">${d.note}</div>
+   <div style="position:absolute;left:150px;top:300px">${mock(d, 2.0, -32)}</div>
+   <div style="position:absolute;left:150px;top:790px">${mock(d, 2.0, 148)}</div>
+   <div style="position:absolute;left:60px;top:1190px;font:700 18px Cairo;color:#9a8a82">فوق: من قدّام · تحت: من ورا</div>
+   <div style="position:absolute;right:60px;top:210px;display:grid;grid-template-columns:auto auto;gap:26px 30px;align-items:start">
+     ${card('lid', 'الغطا', '20×12 سم')}<div style="display:flex;flex-direction:column;gap:26px">${card('front', 'الوجه (قدّام)', '20×9 سم')}${card('tuck', 'لسان الطيّة (الثنية)', '20×3 سم')}</div>
+     ${card('back', 'الظهر: الـQR', '20×9 سم · الكود 2.3 سم')}
+     <div style="display:flex;gap:24px">${card('right', 'الجنب اليمين', '12×9 سم')}${card('left', 'الجنب الشمال', '12×9 سم')}</div>
+   </div>
+  </div>`;
+}
+
+const page = body => `<!doctype html><html><head><meta charset="utf-8"><style>${CSS_FONTS}*{margin:0;box-sizing:border-box}body{background:#f3ece2}</style></head><body>${body}</body></html>`;
+
+(async () => {
+  await loadQr();
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 2000, height: 1250 }, deviceScaleFactor: 2 });
+  const only = process.argv[2] ? [+process.argv[2]] : [1, 2, 3, 4];
+  for (const n of only) {
+    const d = D[n - 1];
+    await p.setContent(page(sheet(d, n)), { waitUntil: 'load' }); await p.evaluate(() => document.fonts.ready);
+    await p.screenshot({ path: path.join(OUT, `box-${n}.png`) });
+    if (process.argv[3] === 'quick') continue;
+    for (const die of [true, false]) {
+      await p.setContent(page(net(d, die)), { waitUntil: 'load' }); await p.evaluate(() => document.fonts.ready);
+      await p.pdf({ path: path.join(OUT, `print-${n}${die ? '-dieline' : ''}.pdf`), width: `${380 + 24}mm`, height: `${450 + 24}mm`, printBackground: true, pageRanges: '1' });
+    }
+  }
+  await b.close();
+})();
