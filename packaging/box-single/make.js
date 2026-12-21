@@ -130,25 +130,29 @@ const ruled = (u, y, size, text, color, rule, w = 150, cx = 100, font = 'Cairo',
 // each face(u) returns inner HTML for its own W x H box (mm). `bg` fills the face plus its bleed.
 const D = [];
 
-// 1 — ع الطريق: the bucket's look, road wrapped around the bottom of every wall
+// 1 — مرتّب: cream lid with a framed logo, red walls with a slim mustard road band
+const slimRoad = (u, w, h, x0 = 0) => `<svg width="${w * u}" height="${h * u}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block">
+  <rect width="${w}" height="${h}" fill="${C.mustard}"/><rect width="${w}" height="${h * .1}" fill="${C.deep}" opacity=".25"/>
+  <line x1="${-x0}" x2="${w}" y1="${h * .55}" y2="${h * .55}" stroke="${C.red}" stroke-width="${h * .11}" stroke-dasharray="10 7" stroke-dashoffset="${x0}"/></svg>`;
 D.push({
-  name: 'ع الطريق', note: 'نفس روح السطل: أحمر البراند، والشارع ملفوف حوالين العلبة كلها من تحت ومكمّل من جهة لجهة، واللوغو كبير على الغطا.',
-  bg: `radial-gradient(ellipse at 50% 35%, ${C.redHi}, ${C.red} 60%, ${C.redLo})`, flood: C.red,
-  pattern: drumPattern('#000', .07),
-  band: 26, wallBand: (u, w, x0) => A(u, 0, 64, w, 26, '', roadSvg(u, w, 26, { x0 })),
-  lid: u => `<div style="position:absolute;left:${50 * u}px;top:${4 * u}px;width:${100 * u}px;height:${64 * u}px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,220,150,.22),transparent)"></div>`
-    + logo(u, 47, 4, 106, 'filter:drop-shadow(0 1.4mm 1.6mm rgba(0,0,0,.4))')
-    + ruled(u, 74, 6.2, 'سخن&nbsp;&nbsp;·&nbsp;&nbsp;مقرمش&nbsp;&nbsp;·&nbsp;&nbsp;فريش', C.cream, C.mustard, 150)
-    + A(u, 0, 96, 200, 24, '', roadSvg(u, 200, 24)),
-  tuck: u => ruled(u, 8.5, 8.4, 'بالهنا والعافية', C.mustard, C.mustard, 150, 100, 'Lalezar', 400),
-  front: u => `<div style="position:absolute;left:${10 * u}px;top:${8 * u}px;width:${56 * u}px;height:${56 * u}px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,220,150,.22),transparent)"></div>`
-    + `<img src="${MASCOT}" style="position:absolute;left:${23 * u}px;top:${4 * u}px;height:${61 * u}px;transform:rotate(-5deg);filter:drop-shadow(${1.4 * u}px ${1.4 * u}px 0 ${C.deep})">`
-    + `<div style="position:absolute;right:${10 * u}px;top:${5 * u}px;width:${104 * u}px;text-align:center;direction:rtl;line-height:1;font-family:Lalezar;text-shadow:0 ${1 * u}px 0 ${C.deep}">
-        <div style="font-size:${13 * u}px;color:#fff">معلش..</div><div style="font-size:${20 * u}px;color:${C.mustard};margin-top:${1 * u}px">جاجنا فريش</div></div>`
-    + ruled(u, 50, 4.8, 'الوجبة اللي بتستاهلها', C.cream, C.mustard, 104, 138),
-  back: u => qrBack(u, { band: 26, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
-  right: u => branches(u, 4, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.cream, pillFg: C.red }),
-  left: u => logo(u, 18, 5, 84, 'filter:drop-shadow(0 1mm 1.2mm rgba(0,0,0,.35))') + T(u, 56, 4.2, HOURS, 'font-family:Cairo;font-weight:700;color:#fff'),
+  name: 'مرتّب', note: '',
+  bg: C.red, flood: C.red, tuckBg: C.cream,
+  band: 13, wallBand: (u, w, x0) => A(u, 0, 77, w, 13, '', slimRoad(u, w, 13, x0)),
+  lid: u => A(u, 0, 0, 200, 120, `background:${C.cream}`)
+    + A(u, 6, 6, 188, 108, `border:${.7 * u}px solid ${C.red};border-radius:${4 * u}px`)
+    + A(u, 8.2, 8.2, 183.6, 103.6, `border:${.3 * u}px solid ${C.red};border-radius:${3 * u}px;opacity:.5`)
+    + logo(u, 52, 14, 96)
+    + T(u, 76, 10, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:${C.red}`)
+    + ruled(u, 94, 4.6, 'سخن&nbsp;&nbsp;·&nbsp;&nbsp;مقرمش&nbsp;&nbsp;·&nbsp;&nbsp;فريش', C.ink, C.red, 110),
+  tuck: u => A(u, 0, 0, 200, 30, `background:${C.cream}`) + T(u, 9, 8.6, 'بالهنا والعافية', `font-family:Lalezar;color:${C.red}`),
+  front: u => `<img src="${MASCOT}" style="position:absolute;left:${16 * u}px;top:${16 * u}px;height:${62 * u}px;filter:drop-shadow(${1 * u}px ${1 * u}px 0 ${C.deep})">`
+    + `<div style="position:absolute;left:${62 * u}px;top:${11 * u}px;width:${132 * u}px;text-align:center;direction:rtl;line-height:1.05;font-family:Lalezar">
+        <div style="font-size:${11 * u}px;color:#fff">معلش..</div><div style="font-size:${19 * u}px;color:${C.mustard}">جاجنا فريش</div></div>`
+    + ruled(u, 58, 4.6, 'سخن&nbsp;&nbsp;·&nbsp;&nbsp;مقرمش&nbsp;&nbsp;·&nbsp;&nbsp;فريش', C.cream, C.mustard, 110, 128),
+  back: u => qrBack(u, { band: 13, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
+  right: u => branches(u, 8, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.cream, pillFg: C.red }),
+  left: u => A(u, 14, 8, 92, 52, `background:${C.cream};border-radius:${5 * u}px`) + logo(u, 22, 11, 76)
+    + T(u, 65, 4.2, HOURS, 'font-family:Cairo;font-weight:700;color:#fff'),
   base: u => logo(u, 70, 40, 60, 'opacity:.9'),
 });
 
@@ -258,7 +262,7 @@ function face(d, k, u, b = 0, bl = [0, 0, 0, 0]) {
   const isWall = k in WRAP;
   const band = isWall ? `<div style="position:absolute;left:0;top:${b * u}px;width:${W * u}px;height:${h * u}px">${d.wallBand(u, W, WRAP[k] - b)}</div>` : '';
   const clip = `inset(${bl.map(v => (v ? 0 : b * u) + 'px').join(' ')})`;
-  return `<div style="position:relative;width:${W * u}px;height:${H * u}px;background:${k === 'tuck' || k === 'base' ? d.flood : d.bg};overflow:hidden;clip-path:${clip}">
+  return `<div style="position:relative;width:${W * u}px;height:${H * u}px;background:${k === 'tuck' && d.tuckBg ? d.tuckBg : k === 'tuck' || k === 'base' ? d.flood : d.bg};overflow:hidden;clip-path:${clip}">
     ${d.pattern ? d.pattern(u, W, H, isWall ? WRAP[k] - b : 0) : ''}${band}<div style="position:absolute;left:${b * u}px;top:${b * u}px;width:${w * u}px;height:${h * u}px;direction:rtl">${d[k](u)}</div></div>`;
 }
 
@@ -318,7 +322,7 @@ function net(d, withDie) {
   return `<div style="position:relative;width:${(380 + 2 * M) * u}px;height:${(450 + 2 * M) * u}px;background:#fff">
     <svg style="position:absolute;inset:0" width="${(380 + 2 * M) * u}" height="${(450 + 2 * M) * u}" viewBox="0 0 ${380 + 2 * M} ${450 + 2 * M}">
       <polygon points="${flood}" fill="${d.flood}" stroke="${d.flood}" stroke-width="${2 * B}" stroke-linejoin="miter"/></svg>
-    ${P(90, 0, 'tuck', 180, [1, 1, 0, 1])}${P(90, 30, 'lid', 180, [0, 0, 0, 0])}${P(90, 150, 'back', 0, [0, 0, 0, 0])}${P(90, 240, 'base', 0, [0, 0, 0, 0])}${P(90, 360, 'front', 180, [1, 0, 0, 0])}
+    ${P(90, 0, 'tuck', 180, [0, 1, 1, 1])}${P(90, 30, 'lid', 180, [0, 0, 0, 0])}${P(90, 150, 'back', 0, [0, 0, 0, 0])}${P(90, 240, 'base', 0, [0, 0, 0, 0])}${P(90, 360, 'front', 180, [1, 0, 0, 0])}
     ${P(0, 240, 'right', -90, [1, 1, 0, 1])}${P(290, 240, 'left', 90, [1, 1, 0, 1])}
     ${withDie ? `<svg style="position:absolute;inset:0" width="${(380 + 2 * M) * u}" height="${(450 + 2 * M) * u}" viewBox="0 0 ${380 + 2 * M} ${450 + 2 * M}">
       <polygon points="${flood}" fill="none" stroke="#00a2ff" stroke-width=".35"/>
