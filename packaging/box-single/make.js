@@ -132,21 +132,34 @@ const D = [];
 
 // 1 — السطل: the bucket's flat red, big logo, maroon road band with yellow lines
 const K = { red: '#D91E1E', road: '#6E1A22', line: '#F7C340', cream: '#FFF4E2' };
+// chevron strip like the sign panel on the bucket's side
+const chevrons = (u, x, y, w, h, fg, bg, step = 9) => `<svg style="position:absolute;left:${x * u}px;top:${y * u}px" width="${w * u}" height="${h * u}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${bg}"/>
+  ${Array.from({ length: Math.ceil(w / step) + 2 }, (_, i) => { const x = (i - 1) * step, t = step * .42, k = h * .34; return `<path d="M${x} 0 H${x + t} L${x + t + k} ${h / 2} L${x + t} ${h} H${x} L${x + k} ${h / 2} Z" fill="${fg}"/>`; }).join('')}</svg>`;
+const tag = (u, cx, y, text, bg, fg, size) => `<div style="position:absolute;left:0;right:0;top:${y * u}px;display:flex;justify-content:center"><div style="background:${bg};color:${fg};border-radius:${2 * u}px;padding:${.3 * u}px ${5 * u}px ${1 * u}px;font:400 ${size * u}px Lalezar;white-space:nowrap;box-shadow:0 ${.9 * u}px 0 ${K.road}">${text}</div></div>`;
 D.push({
   name: 'السطل', note: '',
   bg: K.red, flood: K.red,
   band: 24, wallBand: (u, w, x0) => A(u, 0, 66, w, 24, '', roadSvg(u, w, 24, { bg: K.road, edge: K.line, dash: '#fff', x0 })),
-  lid: u => logo(u, 37, 11, 126)
-    + T(u, 90, 9.5, 'معلش..&nbsp;جاجنا فريش', `font-family:Lalezar;color:${K.cream}`),
-  tuck: u => T(u, 9.5, 8, 'بالهنا والعافية', `font-family:Lalezar;color:${K.cream}`),
-  front: u => logo(u, 104, 7, 88)
-    + `<div style="position:absolute;left:${10 * u}px;top:${9 * u}px;width:${86 * u}px;text-align:center;direction:rtl;line-height:1.05;font-family:Lalezar">
-        <div style="font-size:${11 * u}px;color:${K.cream}">معلش..</div><div style="font-size:${17 * u}px;color:${K.line}">جاجنا فريش</div></div>`
-    + T(u, 46, 4.4, 'سخن&nbsp;·&nbsp;مقرمش&nbsp;·&nbsp;فريش', `font-family:Cairo;font-weight:700;color:${K.cream}`, 10, 86),
+  lid: u => `<svg style="position:absolute;left:0;top:0" width="${200 * u}" height="${120 * u}" viewBox="0 0 200 120">
+      <path id="lr" d="M -10 96 C 50 104, 70 70, 120 76 S 180 92, 210 70" fill="none" stroke="${K.line}" stroke-width="24"/>
+      <path d="M -10 96 C 50 104, 70 70, 120 76 S 180 92, 210 70" fill="none" stroke="${K.road}" stroke-width="20.6"/>
+      <path d="M -10 96 C 50 104, 70 70, 120 76 S 180 92, 210 70" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="8 6"/></svg>`
+    + logo(u, 40, 3, 120, `filter:drop-shadow(0 ${1 * u}px 0 ${K.road})`)
+    + tag(u, 100, 104, 'معلش.. جاجنا فريش', K.line, K.red, 7.4),
+  tuck: u => chevrons(u, 0, 0, 200, 30, K.road, K.line, 14) + tag(u, 100, 8.5, 'بالهنا والعافية', K.red, K.cream, 8),
+  front: u => logo(u, 122, 7, 72)
+    + `<div style="position:absolute;left:${52 * u}px;top:${11 * u}px;width:${66 * u}px;text-align:center;direction:rtl;line-height:1.05;font-family:Lalezar">
+        <div style="font-size:${10 * u}px;color:${K.cream}">معلش..</div><div style="font-size:${13.5 * u}px;color:${K.line}">جاجنا فريش</div>
+        <div style="font:700 ${3.8 * u}px Cairo;color:${K.cream};margin-top:${2 * u}px">سخن&nbsp;·&nbsp;مقرمش&nbsp;·&nbsp;فريش</div></div>`
+    + A(u, 8, 7, 40, 52, `background:${K.cream};border-radius:${3.4 * u}px;box-shadow:0 ${1 * u}px 0 ${K.road};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${1.4 * u}px`,
+      qr('web', 30 * u, K.road) + `<div style="font:900 ${4 * u}px Cairo;color:${K.red};white-space:nowrap">امسح واطلب</div>`),
   back: u => qrBack(u, { band: 24, title: K.cream, card: K.cream, fg: K.road, icon: K.red }),
-  right: u => branches(u, 6, { head: K.line, text: K.cream, pin: K.line, pill: K.cream, pillFg: K.red }),
-  left: u => `<img src="${MASCOT}" style="position:absolute;left:${48 * u}px;top:${5 * u}px;height:${46 * u}px">`
-    + T(u, 54, 4.2, HOURS, `font-family:Cairo;font-weight:700;color:${K.cream}`),
+  right: u => chevrons(u, 0, 0, 120, 7, K.road, K.line, 7) + branches(u, 11, { head: K.line, text: K.cream, pin: K.line, pill: K.cream, pillFg: K.red }),
+  left: u => chevrons(u, 0, 0, 120, 7, K.road, K.line, 7)
+    + `<img src="${MASCOT}" style="position:absolute;left:${10 * u}px;top:${11 * u}px;height:${50 * u}px">`
+    + `<div style="position:absolute;left:${40 * u}px;top:${17 * u}px;width:${72 * u}px;text-align:center;direction:rtl;font-family:Lalezar;line-height:1.1">
+        <div style="font-size:${7 * u}px;color:${K.line}">مفتوحين كل يوم</div>
+        <div style="font:900 ${5 * u}px Cairo;color:${K.cream};margin-top:${2 * u}px">من 12 الظهر</div><div style="font:900 ${5 * u}px Cairo;color:${K.cream}">لـ 3 الفجر</div></div>`,
   base: u => logo(u, 70, 40, 60),
 });
 
