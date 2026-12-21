@@ -274,15 +274,21 @@ function face(d, k, u, b = 0, bl = [0, 0, 0, 0]) {
 // a road along an SVG path, built to match the wall band exactly (24 mm wide)
 const roadPath = (dd, wd = 24) => [[K.road, wd], [K.line, wd * .74], [K.road, wd * .65]].map(([c, w]) => `<path d="${dd}" fill="none" stroke="${c}" stroke-width="${w}"/>`).join('')
   + `<path d="${dd}" fill="none" stroke="#fff" stroke-width="${wd * .075}" stroke-dasharray="12 9"/>`;
+// same layers but merged: all edges, then all asphalt, then all dashes, so junctions read as real intersections
+const roadsJ = (u, w, h, paths, wd) => `<svg style="position:absolute;left:0;top:0" width="${w * u}" height="${h * u}" viewBox="0 0 ${w} ${h}">`
+  + [[K.road, wd], [K.line, wd * .74], [K.road, wd * .65]].map(([c, sw]) => paths.map(dd => `<path d="${dd}" fill="none" stroke="${c}" stroke-width="${sw}"/>`).join('')).join('')
+  + paths.slice(1).map(dd => `<path d="${dd}" fill="none" stroke="#fff" stroke-width="${wd * .075}" stroke-dasharray="12 9"/>`).join('')
+  // the main road (first path) wins the junction: repave it, then its own dashes
+  + `<path d="${paths[0]}" fill="none" stroke="${K.road}" stroke-width="${wd * .65}"/><path d="${paths[0]}" fill="none" stroke="#fff" stroke-width="${wd * .075}" stroke-dasharray="12 9"/></svg>`;
 const roads = (u, w, h, paths, wd) => `<svg style="position:absolute;left:0;top:0;overflow:visible" width="${w * u}" height="${h * u}" viewBox="0 0 ${w} ${h}">${paths.map(p => roadPath(p, wd)).join('')}</svg>`;
 D.push({
   name: 'شوارع متداخلة', note: '',
   bg: K.red, flood: K.red,
   band: 24, wallBand: (u, w, x0) => A(u, 0, 66, w, 24, '', roadSvg(u, w, 24, { bg: K.road, edge: K.line, dash: '#fff', x0 })),
-  lid: u => roads(u, 200, 120, ['M -14 26 C 50 26, 52 102, 100 102 S 150 26, 214 26', 'M -14 102 C 50 102, 52 26, 100 26 S 150 102, 214 102'], 20)
-    + logo(u, 55, 37.5, 90, `filter:drop-shadow(0 ${1.2 * u}px 0 ${K.road})`),
-  tuck: u => roads(u, 200, 30, ['M -10 15 H 210'], 20) + tag(u, 100, 9.5, 'بالهنا والعافية', K.red, K.cream, 7),
-  front: u => roads(u, 200, 90, ['M 20 -14 C 20 40, 40 78, 92 78 H 120'], 24)
+  lid: u => roadsJ(u, 200, 120, ['M -10 104 H 210', 'M 128 104 C 150 104, 168 60, 214 40', 'M 72 104 C 50 104, 32 60, -14 40'], 20)
+    + logo(u, 50, 8, 100, `filter:drop-shadow(0 ${1.2 * u}px 0 ${K.road})`),
+  tuck: u => roadsJ(u, 200, 30, ['M -10 15 H 210'], 20) + tag(u, 100, 9.5, 'بالهنا والعافية', K.red, K.cream, 7),
+  front: u => roadsJ(u, 200, 90, ['M -10 78 H 210', 'M 64 78 C 36 78, 26 40, 12 -14'], 24)
     + logo(u, 130, 8, 64)
     + `<div style="position:absolute;left:${44 * u}px;top:${10 * u}px;width:${80 * u}px;text-align:center;direction:rtl;line-height:1.1;font-family:Lalezar;white-space:nowrap;text-shadow:0 ${.9 * u}px 0 ${K.road}">
         <div style="font-size:${13 * u}px;color:${K.cream}">الوجبة الصح</div><div style="font-size:${15 * u}px;color:${K.line}">ع الطريق الصح</div></div>`,
