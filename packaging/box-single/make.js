@@ -382,10 +382,56 @@ function sheet(d, n) {
 
 const page = body => `<!doctype html><html><head><meta charset="utf-8"><style>${CSS_FONTS}*{margin:0;box-sizing:border-box}body{background:#f3ece2}</style></head><body>${body}</body></html>`;
 
+// road-style options on top of design 5 (6..9)
+{
+  const b5 = D[4];
+  const slogan = (u, x = 44) => `<div style="position:absolute;left:${x * u}px;top:${10 * u}px;width:${80 * u}px;text-align:center;direction:rtl;line-height:1.1;font-family:Lalezar;white-space:nowrap;text-shadow:0 ${.9 * u}px 0 ${K.road}">
+        <div style="font-size:${13 * u}px;color:${K.cream}">الوجبة الصح</div><div style="font-size:${15 * u}px;color:${K.line}">ع الطريق الصح</div></div>`;
+  const lg = (u, x, y, w) => logo(u, x, y, w, `filter:drop-shadow(0 ${1.2 * u}px ${1 * u}px rgba(0,0,0,.35))`);
+  // tone-on-tone street map
+  const map = (u, w, h, x0 = 0) => {
+    let g = '';
+    for (let i = -2; i < w / 22 + 3; i++) g += `<path d="M ${i * 22 - x0 % 22} -5 L ${i * 22 + 14 - x0 % 22} ${h + 5}" stroke="#000" stroke-opacity=".13" stroke-width="${i % 3 ? 1 : 2.6}"/>`;
+    for (let j = 0; j < h / 18 + 1; j++) g += `<path d="M -5 ${j * 18 + 6} Q ${w / 2} ${j * 18 - 2} ${w + 5} ${j * 18 + 10}" fill="none" stroke="#000" stroke-opacity=".13" stroke-width="${j % 2 ? 1 : 2.6}"/>`;
+    return `<svg style="position:absolute;left:0;top:0" width="${w * u}" height="${h * u}" viewBox="0 0 ${w} ${h}">${g}</svg>`;
+  };
+  D.push({ ...b5, name: 'أ: شريط قطري',
+    lid: u => roadsJ(u, 200, 120, ['M -20 150 L 220 -30'], 30) + lg(u, 50, 28, 100),
+    front: u => roadsJ(u, 200, 90, ['M -10 78 H 210', 'M 40 78 L 0 -10'], 24) + slogan(u, 46) + logo(u, 130, 8, 64) });
+  D.push({ ...b5, name: 'ب: خريطة شوارع', pattern: (u, W, H, x0) => map(u, W, H, x0),
+    lid: u => lg(u, 45, 16, 110) + tag(u, 100, 92, 'الوجبة الصح ع الطريق الصح', K.line, K.red, 7.4),
+    front: u => slogan(u, 44) + logo(u, 130, 8, 64) });
+  D.push({ ...b5, name: 'ج: شارع واحد بيلف',
+    lid: u => roadsJ(u, 200, 120, ['M 22 130 C 22 60, 178 70, 178 -10'], 24) + lg(u, 50, 24, 100),
+    front: u => roadsJ(u, 200, 90, ['M -10 78 H 210', 'M 64 78 C 30 78, 22 40, 22 -10'], 24) + slogan(u, 50) + logo(u, 130, 8, 64) });
+  D.push({ ...b5, name: 'د: دوّار',
+    lid: u => roadsJ(u, 200, 120, ['M -10 60 H 210', 'M 100 -10 V 130'], 22)
+      + `<div style="position:absolute;left:${(100 - 40) * u}px;top:${(60 - 40) * u}px;width:${80 * u}px;height:${80 * u}px;border-radius:50%;background:${K.road};box-shadow:inset 0 0 0 ${3.6 * u}px ${K.road},inset 0 0 0 ${5.2 * u}px ${K.line}"></div>`
+      + `<div style="position:absolute;left:${(100 - 30) * u}px;top:${(60 - 30) * u}px;width:${60 * u}px;height:${60 * u}px;border-radius:50%;background:${K.red};box-shadow:0 0 0 ${1.6 * u}px ${K.line}"></div>`
+      + `<svg style="position:absolute;left:${60 * u}px;top:${20 * u}px" width="${80 * u}" height="${80 * u}" viewBox="-40 -40 80 80"><circle r="34.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="7 5.5"/></svg>`
+      + logo(u, 72, 44, 56),
+    front: u => slogan(u, 44) + logo(u, 130, 8, 64) });
+}
+
 (async () => {
   await loadQr();
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 2000, height: 1250 }, deviceScaleFactor: 2 });
+  if (process.argv[2] === 'cmp') {
+    const ids = [6, 7, 8, 9], fu = 2.0;
+    const row = n => { const d = D[n - 1]; return `<div style="display:flex;align-items:center;gap:40px;direction:rtl">
+      <div style="width:150px;font:900 30px Cairo;color:#6a5a52">${d.name.split(':')[0]}</div>
+      <div style="box-shadow:0 8px 20px rgba(60,20,10,.22)">${face(d, 'lid', fu)}</div><div style="box-shadow:0 8px 20px rgba(60,20,10,.22)">${face(d, 'front', fu)}</div>
+      <div style="width:520px;height:250px;position:relative"><div style="position:absolute;left:20px;top:-10px;transform:scale(.62);transform-origin:0 0">${mock(d, 2.0, -32)}</div></div></div>`; };
+    await p.setViewportSize({ width: 2000, height: 1250 });
+    await p.setContent(page(`<div style="padding:40px 60px;display:grid;grid-template-columns:1fr 1fr;gap:50px 40px;background:#f3ece2;width:2000px;height:1250px;direction:rtl">${ids.map(n => { const d = D[n - 1]; return `<div style="display:flex;flex-direction:column;gap:14px">
+      <div style="font:900 30px Cairo;color:#6a5a52">${d.name}</div>
+      <div style="display:flex;gap:20px;align-items:flex-start"><div style="box-shadow:0 8px 20px rgba(60,20,10,.22)">${face(d, 'lid', 2.1)}</div>
+      <div style="width:440px;height:300px;position:relative;overflow:visible"><div style="position:absolute;left:-40px;top:-30px;transform:scale(.62);transform-origin:0 0">${mock(d, 2.0, -32)}</div></div></div>
+      <div style="box-shadow:0 8px 20px rgba(60,20,10,.22);width:max-content">${face(d, 'front', 2.1)}</div></div>`; }).join('')}</div>`), { waitUntil: 'load' });
+    await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: path.join(OUT, 'cmp.png') });
+    await b.close(); return;
+  }
   const only = process.argv[2] ? [+process.argv[2]] : [1, 2, 3, 4];
   for (const n of only) {
     const d = D[n - 1];
