@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const DIR = __dirname, OUT = path.join(DIR, 'out2'); fs.mkdirSync(OUT, { recursive: true });
 const FONTS = '/home/user/broasted-3ltareeq-/video/posts/node_modules/@fontsource';
 const img = f => 'data:image/png;base64,' + fs.readFileSync(path.join(DIR, f)).toString('base64');
-const LOGO = img('logo.png'), MASCOT = img('mascot.png'), LOGO_R = 413 / 700, MASCOT_R = 1195 / 607;
+const LOGO = img('logo-hd.png'), MASCOT = img('mascot.png'), LOGO_R = 413 / 700, MASCOT_R = 1195 / 607;
 const font = (fam, file, w) => `@font-face{font-family:'${fam}';src:url('data:font/woff2;base64,${fs.readFileSync(`${FONTS}/${file}`).toString('base64')}') format('woff2');font-weight:${w};}`;
 const CSS_FONTS = font('Cairo', 'cairo/files/cairo-arabic-700-normal.woff2', 700) + font('Cairo', 'cairo/files/cairo-arabic-900-normal.woff2', 900)
   + font('Cairo', 'cairo/files/cairo-latin-700-normal.woff2', 700) + font('Cairo', 'cairo/files/cairo-latin-900-normal.woff2', 900)
@@ -130,30 +130,24 @@ const ruled = (u, y, size, text, color, rule, w = 150, cx = 100, font = 'Cairo',
 // each face(u) returns inner HTML for its own W x H box (mm). `bg` fills the face plus its bleed.
 const D = [];
 
-// 1 — مرتّب: cream lid with a framed logo, red walls with a slim mustard road band
-const slimRoad = (u, w, h, x0 = 0) => `<svg width="${w * u}" height="${h * u}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block">
-  <rect width="${w}" height="${h}" fill="${C.mustard}"/><rect width="${w}" height="${h * .1}" fill="${C.deep}" opacity=".25"/>
-  <line x1="${-x0}" x2="${w}" y1="${h * .55}" y2="${h * .55}" stroke="${C.red}" stroke-width="${h * .11}" stroke-dasharray="10 7" stroke-dashoffset="${x0}"/></svg>`;
+// 1 — السطل: the bucket's flat red, big logo, maroon road band with yellow lines
+const K = { red: '#D91E1E', road: '#6E1A22', line: '#F7C340', cream: '#FFF4E2' };
 D.push({
-  name: 'مرتّب', note: '',
-  bg: C.red, flood: C.red, tuckBg: C.cream,
-  band: 13, wallBand: (u, w, x0) => A(u, 0, 77, w, 13, '', slimRoad(u, w, 13, x0)),
-  lid: u => A(u, 0, 0, 200, 120, `background:${C.cream}`)
-    + A(u, 6, 6, 188, 108, `border:${.7 * u}px solid ${C.red};border-radius:${4 * u}px`)
-    + A(u, 8.2, 8.2, 183.6, 103.6, `border:${.3 * u}px solid ${C.red};border-radius:${3 * u}px;opacity:.5`)
-    + logo(u, 52, 14, 96)
-    + T(u, 76, 10, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:${C.red}`)
-    + ruled(u, 94, 4.6, 'سخن&nbsp;&nbsp;·&nbsp;&nbsp;مقرمش&nbsp;&nbsp;·&nbsp;&nbsp;فريش', C.ink, C.red, 110),
-  tuck: u => A(u, 0, 0, 200, 30, `background:${C.cream}`) + T(u, 9, 8.6, 'بالهنا والعافية', `font-family:Lalezar;color:${C.red}`),
-  front: u => `<img src="${MASCOT}" style="position:absolute;left:${16 * u}px;top:${16 * u}px;height:${62 * u}px;filter:drop-shadow(${1 * u}px ${1 * u}px 0 ${C.deep})">`
-    + `<div style="position:absolute;left:${62 * u}px;top:${11 * u}px;width:${132 * u}px;text-align:center;direction:rtl;line-height:1.05;font-family:Lalezar">
-        <div style="font-size:${11 * u}px;color:#fff">معلش..</div><div style="font-size:${19 * u}px;color:${C.mustard}">جاجنا فريش</div></div>`
-    + ruled(u, 58, 4.6, 'سخن&nbsp;&nbsp;·&nbsp;&nbsp;مقرمش&nbsp;&nbsp;·&nbsp;&nbsp;فريش', C.cream, C.mustard, 110, 128),
-  back: u => qrBack(u, { band: 13, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
-  right: u => branches(u, 8, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.cream, pillFg: C.red }),
-  left: u => A(u, 14, 8, 92, 52, `background:${C.cream};border-radius:${5 * u}px`) + logo(u, 22, 11, 76)
-    + T(u, 65, 4.2, HOURS, 'font-family:Cairo;font-weight:700;color:#fff'),
-  base: u => logo(u, 70, 40, 60, 'opacity:.9'),
+  name: 'السطل', note: '',
+  bg: K.red, flood: K.red,
+  band: 24, wallBand: (u, w, x0) => A(u, 0, 66, w, 24, '', roadSvg(u, w, 24, { bg: K.road, edge: K.line, dash: '#fff', x0 })),
+  lid: u => logo(u, 37, 11, 126)
+    + T(u, 90, 9.5, 'معلش..&nbsp;جاجنا فريش', `font-family:Lalezar;color:${K.cream}`),
+  tuck: u => T(u, 9.5, 8, 'بالهنا والعافية', `font-family:Lalezar;color:${K.cream}`),
+  front: u => logo(u, 104, 7, 88)
+    + `<div style="position:absolute;left:${10 * u}px;top:${9 * u}px;width:${86 * u}px;text-align:center;direction:rtl;line-height:1.05;font-family:Lalezar">
+        <div style="font-size:${11 * u}px;color:${K.cream}">معلش..</div><div style="font-size:${17 * u}px;color:${K.line}">جاجنا فريش</div></div>`
+    + T(u, 46, 4.4, 'سخن&nbsp;·&nbsp;مقرمش&nbsp;·&nbsp;فريش', `font-family:Cairo;font-weight:700;color:${K.cream}`, 10, 86),
+  back: u => qrBack(u, { band: 24, title: K.cream, card: K.cream, fg: K.road, icon: K.red }),
+  right: u => branches(u, 6, { head: K.line, text: K.cream, pin: K.line, pill: K.cream, pillFg: K.red }),
+  left: u => `<img src="${MASCOT}" style="position:absolute;left:${48 * u}px;top:${5 * u}px;height:${46 * u}px">`
+    + T(u, 54, 4.2, HOURS, `font-family:Cairo;font-weight:700;color:${K.cream}`),
+  base: u => logo(u, 70, 40, 60),
 });
 
 // 2 — الطريق المتعرّج: mustard lid with a winding road and the mascot, asphalt walls
