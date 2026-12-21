@@ -112,6 +112,20 @@ const sparkle = (u, x, y, s, color) => `<svg style="position:absolute;left:${(x 
 const badge = (u, cx, cy, r, top, mid, rot = -10) => `<div style="position:absolute;left:${(cx - r) * u}px;top:${(cy - r) * u}px;width:${2 * r * u}px;height:${2 * r * u}px;border-radius:50%;background:${C.mustard};box-shadow:0 0 0 ${.9 * u}px ${C.mustard},0 0 0 ${1.8 * u}px ${C.deep},0 ${1.4 * u}px 0 ${1.8 * u}px rgba(0,0,0,.3);transform:rotate(${rot}deg);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;outline:${.4 * u}px dashed ${C.red};outline-offset:${-1.6 * u}px">
   <div style="font:900 ${3.4 * u}px Cairo;color:${C.red}">${top}</div><div style="font:400 ${7 * u}px Lalezar;color:${C.red};margin-top:${.4 * u}px">${mid}</div></div>`;
 
+// tone-on-tone drumstick pattern (mm), x0 keeps it continuous around the walls
+const drumPattern = (tone, op = 1, cell = 15) => (u, W, H, x0 = 0) => `<svg style="position:absolute;left:0;top:0;opacity:${op}" width="${W * u}" height="${H * u}" viewBox="0 0 ${W} ${H}">
+  <defs><pattern id="dp${++GID}" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse" x="${-x0}">
+   ${[[cell * .27, cell * .3, -35], [cell * .77, cell * .8, 145]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${cell / 26})" fill="${tone}">
+     <ellipse cx="0" cy="-2.6" rx="3.1" ry="3.8"/><rect x="-.75" y="0" width="1.5" height="4.6"/><circle cx="-.85" cy="4.9" r="1"/><circle cx=".85" cy="4.9" r="1"/></g>`).join('')}
+   <rect x="${cell * .62}" y="${cell * .22}" width="${cell * .16}" height="${cell * .045}" rx=".3" fill="${tone}"/><rect x="${cell * .12}" y="${cell * .74}" width="${cell * .16}" height="${cell * .045}" rx=".3" fill="${tone}"/>
+  </pattern></defs><rect width="${W}" height="${H}" fill="url(#dp${GID})"/></svg>`;
+// title between two thin rules with diamonds
+const ruled = (u, y, size, text, color, rule, w = 150, cx = 100, font = 'Cairo', weight = 900) =>
+  `<div style="position:absolute;left:${(cx - w / 2) * u}px;top:${y * u}px;width:${w * u}px;display:flex;align-items:center;gap:${3 * u}px;direction:rtl">
+    <div style="flex:1;height:${.5 * u}px;background:linear-gradient(270deg,${rule},transparent)"></div><div style="width:${1.6 * u}px;height:${1.6 * u}px;background:${rule};transform:rotate(45deg)"></div>
+    <div style="font:${weight} ${size * u}px ${font};color:${color};white-space:nowrap;line-height:1.2">${text}</div>
+    <div style="width:${1.6 * u}px;height:${1.6 * u}px;background:${rule};transform:rotate(45deg)"></div><div style="flex:1;height:${.5 * u}px;background:linear-gradient(90deg,${rule},transparent)"></div></div>`;
+
 // ---------- the four concepts ----------
 // each face(u) returns inner HTML for its own W x H box (mm). `bg` fills the face plus its bleed.
 const D = [];
@@ -120,21 +134,18 @@ const D = [];
 D.push({
   name: 'ع الطريق', note: 'نفس روح السطل: أحمر البراند، والشارع ملفوف حوالين العلبة كلها من تحت ومكمّل من جهة لجهة، واللوغو كبير على الغطا.',
   bg: `radial-gradient(ellipse at 50% 35%, ${C.redHi}, ${C.red} 60%, ${C.redLo})`, flood: C.red,
+  pattern: drumPattern('#000', .07),
   band: 26, wallBand: (u, w, x0) => A(u, 0, 64, w, 26, '', roadSvg(u, w, 26, { x0 })),
-  lid: u => sunburst(u, 100, 46, 125, 28, '#fff', .1)
-    + sparkle(u, 30, 22, 7, C.mustard) + sparkle(u, 40, 12, 4, '#fff') + sparkle(u, 172, 20, 6, '#fff') + sparkle(u, 164, 62, 4.4, C.mustard)
-    + logo(u, 46, 3, 108, 'filter:drop-shadow(0 1.4mm 1.4mm rgba(0,0,0,.35))')
-    + ribbon(u, 100, 71, 92, 13, 'معلش.. جاجنا فريش', C.mustard, C.red, 9, -2)
+  lid: u => `<div style="position:absolute;left:${50 * u}px;top:${4 * u}px;width:${100 * u}px;height:${64 * u}px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,220,150,.22),transparent)"></div>`
+    + logo(u, 47, 4, 106, 'filter:drop-shadow(0 1.4mm 1.6mm rgba(0,0,0,.4))')
+    + ruled(u, 74, 6.2, 'سخن&nbsp;&nbsp;·&nbsp;&nbsp;مقرمش&nbsp;&nbsp;·&nbsp;&nbsp;فريش', C.cream, C.mustard, 150)
     + A(u, 0, 96, 200, 24, '', roadSvg(u, 200, 24)),
-  tuck: u => T(u, 9, 9, 'بالهنا والعافية', `font-family:Lalezar;color:${C.mustard}`),
-  front: u => A(u, 0, 0, 200, 64, 'overflow:hidden', sunburst(u, 44, 40, 70, 22, '#fff', .12))
-    + `<img src="${MASCOT}" style="position:absolute;left:${28 * u}px;top:${3 * u}px;height:${62 * u}px;filter:drop-shadow(${1.2 * u}px ${1.2 * u}px 0 ${C.deep})">`
-    + sparkle(u, 14, 14, 6, C.mustard) + sparkle(u, 72, 10, 4.5, '#fff') + sparkle(u, 78, 46, 5, C.mustard)
-    + badge(u, 101, 37, 13, 'سخن', 'ومقرمش', -12)
-    + `<div style="position:absolute;right:${8 * u}px;top:${5 * u}px;text-align:right;direction:rtl;line-height:.95;font-family:Lalezar;text-shadow:0 ${1 * u}px 0 ${C.deep}">
-        <div style="font-size:${12 * u}px;color:#fff">معلش..</div><div style="font-size:${18 * u}px;color:${C.mustard}">جاجنا فريش</div></div>`
-    + `<div style="position:absolute;right:${8 * u}px;top:${46 * u}px;width:${76 * u}px;height:${.5 * u}px;background:linear-gradient(270deg,${C.mustard},transparent)"></div>`
-    + `<div style="position:absolute;right:${8 * u}px;top:${49 * u}px;font:700 ${4.4 * u}px Cairo;color:${C.cream};white-space:nowrap;direction:rtl">${HOURS}</div>`,
+  tuck: u => ruled(u, 8.5, 8.4, 'بالهنا والعافية', C.mustard, C.mustard, 150, 100, 'Lalezar', 400),
+  front: u => `<div style="position:absolute;left:${10 * u}px;top:${8 * u}px;width:${56 * u}px;height:${56 * u}px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,220,150,.22),transparent)"></div>`
+    + `<img src="${MASCOT}" style="position:absolute;left:${23 * u}px;top:${4 * u}px;height:${61 * u}px;transform:rotate(-5deg);filter:drop-shadow(${1.4 * u}px ${1.4 * u}px 0 ${C.deep})">`
+    + `<div style="position:absolute;right:${10 * u}px;top:${5 * u}px;width:${104 * u}px;text-align:center;direction:rtl;line-height:1;font-family:Lalezar;text-shadow:0 ${1 * u}px 0 ${C.deep}">
+        <div style="font-size:${13 * u}px;color:#fff">معلش..</div><div style="font-size:${20 * u}px;color:${C.mustard};margin-top:${1 * u}px">جاجنا فريش</div></div>`
+    + ruled(u, 50, 4.8, 'الوجبة اللي بتستاهلها', C.cream, C.mustard, 104, 138),
   back: u => qrBack(u, { band: 26, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
   right: u => branches(u, 4, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.cream, pillFg: C.red }),
   left: u => logo(u, 18, 5, 84, 'filter:drop-shadow(0 1mm 1.2mm rgba(0,0,0,.35))') + T(u, 56, 4.2, HOURS, 'font-family:Cairo;font-weight:700;color:#fff'),
@@ -248,7 +259,7 @@ function face(d, k, u, b = 0, bl = [0, 0, 0, 0]) {
   const band = isWall ? `<div style="position:absolute;left:0;top:${b * u}px;width:${W * u}px;height:${h * u}px">${d.wallBand(u, W, WRAP[k] - b)}</div>` : '';
   const clip = `inset(${bl.map(v => (v ? 0 : b * u) + 'px').join(' ')})`;
   return `<div style="position:relative;width:${W * u}px;height:${H * u}px;background:${k === 'tuck' || k === 'base' ? d.flood : d.bg};overflow:hidden;clip-path:${clip}">
-    ${band}<div style="position:absolute;left:${b * u}px;top:${b * u}px;width:${w * u}px;height:${h * u}px;direction:rtl">${d[k](u)}</div></div>`;
+    ${d.pattern ? d.pattern(u, W, H, isWall ? WRAP[k] - b : 0) : ''}${band}<div style="position:absolute;left:${b * u}px;top:${b * u}px;width:${w * u}px;height:${h * u}px;direction:rtl">${d[k](u)}</div></div>`;
 }
 
 // ---------- 3D mockup ----------
