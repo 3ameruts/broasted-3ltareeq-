@@ -92,6 +92,26 @@ const roadSign = (u, cx, top, w, h, t, dir, pole) => {
        ${dir === 'r' ? `<span style="font:900 ${6 * u}px Cairo;color:${C.red}">${arrow}</span>` : ''}<span style="font:900 ${4.8 * u}px Cairo;color:${C.red};white-space:nowrap">${t}</span>${dir !== 'r' ? `<span style="font:900 ${6 * u}px Cairo;color:${C.red}">${arrow}</span>` : ''}</div>`;
 };
 
+// ---------- decor pieces ----------
+// sunburst rays centred at (cx, cy), clipped to the face by its overflow
+const sunburst = (u, cx, cy, r, n, color, op) => `<svg style="position:absolute;left:${(cx - r) * u}px;top:${(cy - r) * u}px" width="${2 * r * u}" height="${2 * r * u}" viewBox="${-r} ${-r} ${2 * r} ${2 * r}">
+  <defs><radialGradient id="sb${++GID}"><stop offset=".15" stop-color="${color}" stop-opacity="${op}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>
+  <g fill="url(#sb${GID})">${Array.from({ length: n }, (_, i) => { const a = i * 2 * Math.PI / n, b = a + Math.PI / n; return `<path d="M0 0 L${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)} L${(r * Math.cos(b)).toFixed(2)} ${(r * Math.sin(b)).toFixed(2)} Z"/>`; }).join('')}</g></svg>`;
+// ribbon banner with notched tails, centred on cx
+const ribbon = (u, cx, y, w, h, text, bg, fg, size, rot = 0) => {
+  const t = 7;
+  return `<div style="position:absolute;left:${(cx - w / 2 - t) * u}px;top:${y * u}px;width:${(w + 2 * t) * u}px;height:${(h + 2) * u}px;transform:rotate(${rot}deg)">
+   <svg style="position:absolute;left:0;top:0" width="${(w + 2 * t) * u}" height="${(h + 2) * u}" viewBox="0 0 ${w + 2 * t} ${h + 2}">
+    <path d="M0 2 H${t + 2} V${h + 2} H0 L${t * .55} ${h / 2 + 2} Z" fill="${C.deep}"/><path d="M${w + 2 * t} 2 H${w + t - 2} V${h + 2} H${w + 2 * t} L${w + 2 * t - t * .55} ${h / 2 + 2} Z" fill="${C.deep}"/>
+    <rect x="${t}" y="0" width="${w}" height="${h}" rx="1" fill="${bg}"/><rect x="${t + 1.4}" y="1.2" width="${w - 2.8}" height="${h - 2.4}" rx=".6" fill="none" stroke="${fg}" stroke-width=".35" stroke-dasharray="1.4 1"/></svg>
+   <div style="position:absolute;left:${t * u}px;top:0;width:${w * u}px;height:${h * u}px;display:flex;align-items:center;justify-content:center;font:400 ${size * u}px Lalezar;color:${fg};white-space:nowrap;padding-top:${.6 * u}px">${text}</div></div>`;
+};
+// four-point sparkle
+const sparkle = (u, x, y, s, color) => `<svg style="position:absolute;left:${(x - s / 2) * u}px;top:${(y - s / 2) * u}px" width="${s * u}" height="${s * u}" viewBox="-10 -10 20 20"><path d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10Z" fill="${color}"/></svg>`;
+// round stamp badge
+const badge = (u, cx, cy, r, top, mid, rot = -10) => `<div style="position:absolute;left:${(cx - r) * u}px;top:${(cy - r) * u}px;width:${2 * r * u}px;height:${2 * r * u}px;border-radius:50%;background:${C.mustard};box-shadow:0 0 0 ${.9 * u}px ${C.mustard},0 0 0 ${1.8 * u}px ${C.deep},0 ${1.4 * u}px 0 ${1.8 * u}px rgba(0,0,0,.3);transform:rotate(${rot}deg);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;outline:${.4 * u}px dashed ${C.red};outline-offset:${-1.6 * u}px">
+  <div style="font:900 ${3.4 * u}px Cairo;color:${C.red}">${top}</div><div style="font:400 ${7 * u}px Lalezar;color:${C.red};margin-top:${.4 * u}px">${mid}</div></div>`;
+
 // ---------- the four concepts ----------
 // each face(u) returns inner HTML for its own W x H box (mm). `bg` fills the face plus its bleed.
 const D = [];
@@ -101,17 +121,20 @@ D.push({
   name: 'ع الطريق', note: 'نفس روح السطل: أحمر البراند، والشارع ملفوف حوالين العلبة كلها من تحت ومكمّل من جهة لجهة، واللوغو كبير على الغطا.',
   bg: `radial-gradient(ellipse at 50% 35%, ${C.redHi}, ${C.red} 60%, ${C.redLo})`, flood: C.red,
   band: 26, wallBand: (u, w, x0) => A(u, 0, 64, w, 26, '', roadSvg(u, w, 26, { x0 })),
-  lid: u => A(u, 0, 0, 200, 120, 'background:repeating-linear-gradient(120deg,rgba(255,255,255,.05) 0 7mm,transparent 7mm 18mm)')
-    + speed(u, 140, 12, 56, 9, '#fff', 5, .4, 2.4)
-    + logo(u, 40, 4, 112, 'transform:rotate(-4deg);filter:drop-shadow(0 1.2mm 1.4mm rgba(0,0,0,.35))')
-    + `<div style="position:absolute;left:${60 * u}px;top:${72 * u}px;transform:rotate(-3deg);font:400 ${10.5 * u}px Lalezar;color:${C.mustard};text-shadow:0 ${.8 * u}px 0 ${C.deep};white-space:nowrap">معلش.. جاجنا فريش</div>`
-    + A(u, 0, 96, 200, 24, '', roadSvg(u, 200, 24)) + speed(u, 50, 88, 50, 4, '#fff', 3, .85, 1.2) + scooter(u, 14, 81.5, 38),
+  lid: u => sunburst(u, 100, 46, 125, 28, '#fff', .1)
+    + sparkle(u, 30, 22, 7, C.mustard) + sparkle(u, 40, 12, 4, '#fff') + sparkle(u, 172, 20, 6, '#fff') + sparkle(u, 164, 62, 4.4, C.mustard)
+    + logo(u, 46, 3, 108, 'filter:drop-shadow(0 1.4mm 1.4mm rgba(0,0,0,.35))')
+    + ribbon(u, 100, 71, 92, 13, 'معلش.. جاجنا فريش', C.mustard, C.red, 9, -2)
+    + A(u, 0, 96, 200, 24, '', roadSvg(u, 200, 24)),
   tuck: u => T(u, 9, 9, 'بالهنا والعافية', `font-family:Lalezar;color:${C.mustard}`),
-  front: u => A(u, 0, 0, 200, 64, 'background:repeating-linear-gradient(120deg,rgba(255,255,255,.05) 0 7mm,transparent 7mm 18mm)')
-    + speed(u, 72, 34, 52, 7, '#fff', 3.6, .75, 1.6) + scooter(u, 6, 31.5, 70) + speed(u, 74, 69, 44, 3, C.mustard, 3, .95, 1.2)
-    + `<div style="position:absolute;right:${7 * u}px;top:${3 * u}px;text-align:right;direction:rtl;transform:skewX(-7deg);line-height:.95;font-family:Lalezar;text-shadow:0 ${1 * u}px 0 ${C.deep}">
-        <div style="font-size:${12 * u}px;color:#fff">معلش..</div><div style="font-size:${17 * u}px;color:${C.mustard}">جاجنا فريش</div></div>`
-    + `<div style="position:absolute;right:${9 * u}px;top:${46 * u}px;transform:rotate(-3deg);background:${C.cream};color:${C.red};border-radius:${6 * u}px;padding:${.4 * u}px ${4 * u}px ${1 * u}px;font:900 ${4.8 * u}px Cairo;white-space:nowrap;box-shadow:0 ${1 * u}px 0 ${C.deep}">سخن ومقرمش.. وع طريقك</div>`,
+  front: u => A(u, 0, 0, 200, 64, 'overflow:hidden', sunburst(u, 44, 40, 70, 22, '#fff', .12))
+    + `<img src="${MASCOT}" style="position:absolute;left:${28 * u}px;top:${3 * u}px;height:${62 * u}px;filter:drop-shadow(${1.2 * u}px ${1.2 * u}px 0 ${C.deep})">`
+    + sparkle(u, 14, 14, 6, C.mustard) + sparkle(u, 72, 10, 4.5, '#fff') + sparkle(u, 78, 46, 5, C.mustard)
+    + badge(u, 101, 37, 13, 'سخن', 'ومقرمش', -12)
+    + `<div style="position:absolute;right:${8 * u}px;top:${5 * u}px;text-align:right;direction:rtl;line-height:.95;font-family:Lalezar;text-shadow:0 ${1 * u}px 0 ${C.deep}">
+        <div style="font-size:${12 * u}px;color:#fff">معلش..</div><div style="font-size:${18 * u}px;color:${C.mustard}">جاجنا فريش</div></div>`
+    + `<div style="position:absolute;right:${8 * u}px;top:${46 * u}px;width:${76 * u}px;height:${.5 * u}px;background:linear-gradient(270deg,${C.mustard},transparent)"></div>`
+    + `<div style="position:absolute;right:${8 * u}px;top:${49 * u}px;font:700 ${4.4 * u}px Cairo;color:${C.cream};white-space:nowrap;direction:rtl">${HOURS}</div>`,
   back: u => qrBack(u, { band: 26, title: '#fff', card: C.cream, fg: C.red, icon: C.red }),
   right: u => branches(u, 4, { head: C.mustard, text: '#fff', pin: C.mustard, pill: C.cream, pillFg: C.red }),
   left: u => logo(u, 18, 5, 84, 'filter:drop-shadow(0 1mm 1.2mm rgba(0,0,0,.35))') + T(u, 56, 4.2, HOURS, 'font-family:Cairo;font-weight:700;color:#fff'),
@@ -135,9 +158,8 @@ D.push({
   },
   tuck: u => stripe(u, 200, 0, 30),
   front: u => stripe(u, 200, 0, 4)
-    + speed(u, 46, 20, 44, 9, C.mustard, 4.2, .9, 1.8)
-    + `<img src="${MASCOT}" style="position:absolute;left:${16 * u}px;top:${9 * u}px;height:${58 * u}px;transform:rotate(-16deg);filter:drop-shadow(${1.4 * u}px ${1.4 * u}px 0 rgba(0,0,0,.45))">`
-    + [[44, 66, 3.2], [52, 69, 2.2], [40, 70, 1.8]].map(([x, y, r]) => `<div style="position:absolute;left:${(x - r) * u}px;top:${(y - r) * u}px;width:${2 * r * u}px;height:${2 * r * u}px;border-radius:50%;background:rgba(255,255,255,.35)"></div>`).join('')
+    + A(u, 0, 4, 200, 68, 'overflow:hidden', sunburst(u, 44, 36, 70, 22, C.mustard, .16)) + sparkle(u, 12, 16, 6, C.mustard) + sparkle(u, 76, 14, 4.5, '#fff') + sparkle(u, 80, 50, 5, C.mustard)
+    + `<img src="${MASCOT}" style="position:absolute;left:${28 * u}px;top:${8 * u}px;height:${60 * u}px;transform:rotate(-4deg);filter:drop-shadow(${1.4 * u}px ${1.4 * u}px 0 rgba(0,0,0,.45))">`
     + `<div style="position:absolute;right:${8 * u}px;top:${7 * u}px;text-align:right;direction:rtl;transform:skewX(-8deg);line-height:.95;font-family:Lalezar;text-shadow:0 ${1 * u}px 0 #000">
         <div style="font-size:${14 * u}px;color:#fff">وقّف..</div><div style="font-size:${19 * u}px;color:${C.mustard}">وخوذ جاجك</div></div>`
     + `<div style="position:absolute;right:${10 * u}px;top:${54 * u}px;font:900 ${5 * u}px Cairo;color:#fff;white-space:nowrap">معلش.. جاجنا فريش</div>`,
@@ -197,7 +219,6 @@ D.push({
       <path d="M -6 94 L 206 40" stroke="${C.red}" stroke-width="20"/><path d="M -6 94 L 206 40" stroke="${C.mustard}" stroke-width="1.4" stroke-dasharray="7 5"/></svg>`
     + `<svg style="position:absolute;inset:0" width="${200 * u}" height="${120 * u}" viewBox="0 0 200 120"><path d="M 30 30 Q 44 48 60 56 M 170 24 Q 160 40 146 48 M 34 104 Q 48 96 62 90" fill="none" stroke="${C.red}" stroke-width="1.3" stroke-dasharray="1 2.6" stroke-linecap="round"/></svg>`
     + pinL(u, 30, 26, BR[0]) + pinL(u, 170, 20, BR[1]) + pinL(u, 34, 108, BR[2])
-    + scooter(u, 158, 28.5, 30, { rot: -14, logoBox: false, body: C.mustard, box: C.red, stripe: C.cream }) + `<div style="position:absolute;left:${188 * u}px;top:${44 * u}px;transform:rotate(-14deg);transform-origin:0 0">${speed(u, 0, 0, 18, 3, '#fff', 2.4, .9, .9)}</div>`
     + A(u, 52, 40, 96, null, `background:#fff;border-radius:${7 * u}px;padding:${3 * u}px ${5 * u}px;box-shadow:0 ${2 * u}px ${5 * u}px rgba(90,0,4,.25);border:${1.2 * u}px solid ${C.red}`, `<img src="${LOGO}" style="width:100%;display:block">`),
   tuck: u => `<svg style="position:absolute;inset:0" width="${200 * u}" height="${30 * u}" viewBox="0 0 200 30"><rect width="200" height="30" fill="${C.cream}"/>${mapLines(200, 30, 6)}</svg>`,
   front: u => T(u, 3, 14, 'معلش.. جاجنا فريش', `font-family:Lalezar;color:#fff;text-shadow:0 ${1 * u}px 0 ${C.deep}`)
