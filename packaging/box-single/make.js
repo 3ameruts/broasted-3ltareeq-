@@ -242,15 +242,15 @@ function net(d, withDie) {
 function sheet(d, n) {
   const fu = 2.35; // faces
   const lab = (t, s) => `<div style="font:700 17px Cairo;color:#8a7a72;margin-bottom:6px">${t} <span style="font-weight:700;color:#b3a59c">${s}</span></div>`;
-  const card = (k, t, s) => `<div><div style="box-shadow:0 8px 20px rgba(60,20,10,.22);border-radius:4px;overflow:hidden;width:max-content">${face(d, k, fu)}</div></div>`;
+  const card = (k, t, s) => `<div><div style="font:900 22px Cairo;color:#6a5a52;margin-bottom:8px">${t}</div><div style="box-shadow:0 8px 20px rgba(60,20,10,.22);border-radius:4px;overflow:hidden;width:max-content">${face(d, k, fu)}</div></div>`;
   return `<div style="position:relative;width:2000px;height:1250px;background:#f3ece2;font-family:Cairo;direction:rtl;overflow:hidden">
    <img src="${LOGO}" style="position:absolute;left:60px;top:40px;width:170px">
    <div style="position:absolute;left:150px;top:220px">${mock(d, 2.0, -32)}</div>
    <div style="position:absolute;left:150px;top:760px">${mock(d, 2.0, 148)}</div>
-   <div style="position:absolute;right:60px;top:330px;display:grid;grid-template-columns:auto auto;gap:34px 30px;align-items:start">
-     ${card('lid', 'الغطا', '20×12 سم')}<div style="display:flex;flex-direction:column;gap:26px">${card('front', 'الوجه (قدّام)', '20×9 سم')}${card('tuck', 'لسان الطيّة (الثنية)', '20×3 سم')}</div>
-     ${card('back', 'الظهر: الـQR', '20×9 سم · الكود 2.3 سم')}
-     <div style="display:flex;gap:24px">${card('right', 'الجنب اليمين', '12×9 سم')}${card('left', 'الجنب الشمال', '12×9 سم')}</div>
+   <div style="position:absolute;right:60px;top:290px;display:grid;grid-template-columns:auto auto;gap:34px 30px;align-items:start">
+     ${card('lid', 'الغطا', '')}<div style="display:flex;flex-direction:column;gap:26px">${card('front', 'الوجه (قدّام)', '')}${card('tuck', 'الطيّة', '')}</div>
+     ${card('back', 'الظهر (ورا)', '')}
+     <div style="display:flex;gap:24px">${card('right', 'الجنب اليمين', '')}${card('left', 'الجنب الشمال', '')}</div>
    </div>
   </div>`;
 }
