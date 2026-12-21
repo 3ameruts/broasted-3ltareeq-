@@ -242,19 +242,12 @@ function net(d, withDie) {
 function sheet(d, n) {
   const fu = 2.35; // faces
   const lab = (t, s) => `<div style="font:700 17px Cairo;color:#8a7a72;margin-bottom:6px">${t} <span style="font-weight:700;color:#b3a59c">${s}</span></div>`;
-  const card = (k, t, s) => `<div>${lab(t, s)}<div style="box-shadow:0 8px 20px rgba(60,20,10,.22);border-radius:4px;overflow:hidden;width:max-content">${face(d, k, fu)}</div></div>`;
+  const card = (k, t, s) => `<div><div style="box-shadow:0 8px 20px rgba(60,20,10,.22);border-radius:4px;overflow:hidden;width:max-content">${face(d, k, fu)}</div></div>`;
   return `<div style="position:relative;width:2000px;height:1250px;background:#f3ece2;font-family:Cairo;direction:rtl;overflow:hidden">
-   <div style="position:absolute;right:60px;top:40px;left:60px;display:flex;align-items:center;gap:22px">
-     <div style="font:900 30px Cairo;color:${C.red};background:${C.mustard};border-radius:14px;padding:0 18px 6px">تصميم ${n}</div>
-     <div style="font:900 50px Cairo;color:${C.ink}">${d.name}</div>
-     <div style="margin-right:auto;font:700 20px Cairo;color:#9a8a82">علبة الوجبة الفردية · 20×12 سم وارتفاع 9 سم</div>
-     <img src="${LOGO}" style="width:150px">
-   </div>
-   <div style="position:absolute;right:60px;top:118px;width:1300px;font:700 22px Cairo;color:#5a4a44;line-height:1.6">${d.note}</div>
-   <div style="position:absolute;left:150px;top:300px">${mock(d, 2.0, -32)}</div>
-   <div style="position:absolute;left:150px;top:790px">${mock(d, 2.0, 148)}</div>
-   <div style="position:absolute;left:60px;top:1190px;font:700 18px Cairo;color:#9a8a82">فوق: من قدّام · تحت: من ورا</div>
-   <div style="position:absolute;right:60px;top:210px;display:grid;grid-template-columns:auto auto;gap:26px 30px;align-items:start">
+   <img src="${LOGO}" style="position:absolute;left:60px;top:40px;width:170px">
+   <div style="position:absolute;left:150px;top:220px">${mock(d, 2.0, -32)}</div>
+   <div style="position:absolute;left:150px;top:760px">${mock(d, 2.0, 148)}</div>
+   <div style="position:absolute;right:60px;top:330px;display:grid;grid-template-columns:auto auto;gap:34px 30px;align-items:start">
      ${card('lid', 'الغطا', '20×12 سم')}<div style="display:flex;flex-direction:column;gap:26px">${card('front', 'الوجه (قدّام)', '20×9 سم')}${card('tuck', 'لسان الطيّة (الثنية)', '20×3 سم')}</div>
      ${card('back', 'الظهر: الـQR', '20×9 سم · الكود 2.3 سم')}
      <div style="display:flex;gap:24px">${card('right', 'الجنب اليمين', '12×9 سم')}${card('left', 'الجنب الشمال', '12×9 سم')}</div>
