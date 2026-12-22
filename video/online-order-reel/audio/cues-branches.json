@@ -1,0 +1,8 @@
+[
+ ["whoosh", 0.1], ["pop", 0.25],
+ ["hardpop", 1.6], ["sparkle", 1.75], ["scroll", 2.5],
+ ["hardpop", 4.6], ["sparkle", 4.75], ["scroll", 5.5],
+ ["hardpop", 7.4], ["sparkle", 7.55],
+ ["swoosh", 8.3], ["hit", 9.5], ["pop", 9.6],
+ ["whoosh", 11.4], ["hardpop", 11.9], ["hardpop", 12.2], ["hit", 12.5], ["logo", 13.0], ["pop", 13.2], ["pop", 13.4]
+]
