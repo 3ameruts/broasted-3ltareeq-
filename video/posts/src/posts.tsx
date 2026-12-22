@@ -682,5 +682,33 @@ export const P17: React.FC = () => {
   );
 };
 
-export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17];
+// 18 — low battery: your stomach is on 5%, the charger's cable is our road; mustard ground, all drawn, no food cut-outs
+export const P18: React.FC = () => {
+  const cable = 'M540 880 V905 Q540 975 610 975 H1120';
+  return (
+    <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', background: `radial-gradient(85% 65% at 50% 45%, #ffcf7d, ${C.mustard} 65%, #efa336)` }}>
+      <Logo y={36} w={220} />
+      <Line y={205} size={150} font={F.fun} color={C.redDeep} style={{ textShadow: 'none' }}>بطنك ع آخر شحن؟</Line>
+      <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 5 }}>
+        {/* the cable is the road */}
+        <path d={cable} fill="none" stroke={C.redDeep} strokeWidth={74} />
+        <path d={cable} fill="none" stroke={C.red} strokeWidth={58} />
+        <path d={cable} fill="none" stroke="#fff" strokeWidth={7} strokeDasharray="34 28" />
+        {/* plug, not in yet */}
+        <rect x={496} y={772} width={20} height={44} rx={6} fill={C.ink} />
+        <rect x={564} y={772} width={20} height={44} rx={6} fill={C.ink} />
+        <path d="M462 808 H618 V842 Q618 892 568 892 H512 Q462 892 462 842 Z" fill={C.ink} />
+        {/* battery */}
+        <rect x={905} y={500} width={46} height={130} rx={18} fill={C.ink} />
+        <rect x={140} y={410} width={760} height={310} rx={64} fill={C.cream} stroke={C.ink} strokeWidth={26} />
+        <rect x={178} y={448} width={70} height={234} rx={30} fill={C.red} />
+      </svg>
+      <div dir="ltr" style={{ position: 'absolute', left: 250, width: 630, top: 410, height: 310, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 6, fontFamily: F.num, fontWeight: 900, fontSize: 230, lineHeight: 1, color: C.red }}>5%</div>
+      <Line y={1050} size={130} font={F.fun} color={C.redDeep} style={{ textShadow: 'none' }}>اشحنه ببروستد</Line>
+      <Pill y={1240} />
+    </AbsoluteFill>
+  );
+};
+
+export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17, P18];
 export const Blank: React.FC = () => <AbsoluteFill />;
