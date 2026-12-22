@@ -629,5 +629,58 @@ export const P16: React.FC = () => {
   );
 };
 
-export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16];
+// 17 — the hunger GPS: a navigation screen, from «شارع الجوع» turn right onto «شارع الشبع»; all drawn, no food cut-outs
+export const P17: React.FC = () => {
+  const V = [90, 300, 530, 770, 990], H = [400, 690, 900];
+  const route = 'M300 1010 L300 690 L770 690 L770 625';
+  const street = { position: 'absolute', zIndex: 6, fontFamily: F.head, fontWeight: 900, fontSize: 36, color: C.redDeep, whiteSpace: 'nowrap' } as const;
+  return (
+    <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', background: '#f1e2c6' }}>
+      <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <rect x={565} y={730} width={170} height={135} rx={18} fill="#d5dfb2" />
+        <rect x={125} y={435} width={140} height={215} rx={18} fill="#e6d2ae" />
+        <rect x={335} y={435} width={160} height={215} rx={18} fill="#e6d2ae" />
+        <rect x={335} y={730} width={160} height={135} rx={18} fill="#e6d2ae" />
+        <rect x={805} y={730} width={150} height={135} rx={18} fill="#e6d2ae" />
+        {V.map(x => <line key={x} x1={x} y1={0} x2={x} y2={1350} stroke="#fffaf0" strokeWidth={x === 300 || x === 770 ? 58 : 34} />)}
+        {H.map(y => <line key={y} x1={0} y1={y} x2={W} y2={y} stroke="#fffaf0" strokeWidth={y === 690 ? 58 : 34} />)}
+        <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+          <path d={route} stroke={C.redDeep} strokeWidth={50} />
+          <path d={route} stroke={C.redHi} strokeWidth={36} />
+          <path d={route} stroke="#fff" strokeWidth={5} strokeDasharray="22 20" />
+        </g>
+        {/* you are here */}
+        <circle cx={300} cy={870} r={62} fill={C.mustard} opacity={.4} />
+        <circle cx={300} cy={870} r={42} fill="#fff" />
+        <path d="M300 842 L322 892 L300 880 L278 892 Z" fill={C.red} />
+        {/* destination pin */}
+        <ellipse cx={770} cy={628} rx={42} ry={12} fill="rgba(60,0,0,.35)" />
+        <path d="M770 625 C 742 565 640 510 640 432 A 130 130 0 1 1 900 432 C 900 510 798 565 770 625 Z" fill={C.red} stroke="#fff" strokeWidth={8} />
+        <circle cx={770} cy={432} r={106} fill={C.cream} />
+      </svg>
+      <Logo y={376} w={184} x={678} />
+      <div style={{ ...street, left: 40, top: 745, width: 220, textAlign: 'center' }}>شارع الجوع</div>
+      <div style={{ ...street, left: 400, top: 585, width: 240, textAlign: 'center' }}>شارع الشبع</div>
+      {/* the instruction card */}
+      <div style={{ position: 'absolute', left: 44, right: 44, top: 44, height: 226, borderRadius: 44, background: C.red, zIndex: 20, display: 'flex', alignItems: 'center', gap: 36, padding: '0 44px', boxShadow: '0 16px 34px rgba(80,20,0,.32)' }}>
+        <svg width={130} height={130} viewBox="0 0 130 130" style={{ flex: 'none' }}>
+          <path d="M28 118 V66 Q28 44 50 44 H102 M76 14 L108 44 L76 74" fill="none" stroke={C.mustard} strokeWidth={18} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <div style={{ color: '#fff', fontFamily: F.head, whiteSpace: 'nowrap' }}>
+          <div style={{ fontWeight: 700, fontSize: 42, lineHeight: 1.3 }}>جوعان؟ بعد 200 متر</div>
+          <div style={{ fontWeight: 900, fontSize: 74, lineHeight: 1.3 }}>لف ع شارع الشبع</div>
+        </div>
+      </div>
+      {/* the arrival sheet */}
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 960, bottom: 0, borderRadius: '56px 56px 0 0', background: C.red, zIndex: 20, textAlign: 'center', boxShadow: '0 -14px 34px rgba(80,20,0,.28)' }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 22, fontFamily: F.fun, fontSize: 108, lineHeight: 1.04, color: '#fff' }}>
+          الوجبة الصح<br /><span style={{ color: C.mustard }}>ع الطريق الصح</span>
+        </div>
+      </div>
+      <Pill y={1250} />
+    </AbsoluteFill>
+  );
+};
+
+export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17];
 export const Blank: React.FC = () => <AbsoluteFill />;
