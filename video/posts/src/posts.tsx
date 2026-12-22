@@ -546,5 +546,46 @@ export const P14: React.FC = () => {
   );
 };
 
-export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14];
+// 15 — tag your friend: a chat on cream, the friend who's «full»… then «just one piece»… then the last one. No food cut-outs.
+const Bubble: React.FC<{ y: number; me?: boolean; children: React.ReactNode; time: string; r?: number }> = ({ y, me, children, time, r = 0 }) => (
+  <Abs x={me ? 50 : 320} y={y} w={710} z={10} r={r}>
+    <div style={{ display: 'flex', justifyContent: me ? 'flex-end' : 'flex-start' }}>
+      <div style={{ position: 'relative', maxWidth: 710, padding: '22px 36px 26px', borderRadius: 46, [me ? 'borderBottomLeftRadius' : 'borderBottomRightRadius']: 10,
+        background: me ? C.red : '#fff', color: me ? '#fff' : C.ink, fontFamily: F.head, fontWeight: 900, fontSize: 58, lineHeight: 1.25, boxShadow: '0 14px 30px rgba(120,40,10,.18)' }}>
+        {children}
+        <div style={{ fontFamily: F.num, fontWeight: 700, fontSize: 24, opacity: .6, marginTop: 4, textAlign: 'left' }} dir="ltr">{time}</div>
+      </div>
+    </div>
+  </Abs>
+);
+export const P15: React.FC = () => (
+  <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', background: `radial-gradient(90% 70% at 50% 35%, #fffaf1, ${C.cream} 55%, #f3e2c4)` }}>
+    <AbsoluteFill style={{ backgroundImage: `radial-gradient(${C.red}14 1.6px, transparent 1.8px)`, backgroundSize: '26px 26px' }} />
+    {/* chat header */}
+    <Abs x={0} y={0} w={W} h={150} z={20}>
+      <div style={{ height: 150, background: C.red, display: 'flex', alignItems: 'center', gap: 22, padding: '0 50px', boxShadow: '0 8px 20px rgba(80,0,0,.25)' }}>
+        <div style={{ width: 96, height: 96, borderRadius: 48, background: C.mustard, display: 'grid', placeItems: 'center', fontFamily: F.fun, fontSize: 56, color: C.redDeep }}>ص</div>
+        <div style={{ color: '#fff', lineHeight: 1.1 }}>
+          <div style={{ fontFamily: F.head, fontWeight: 900, fontSize: 46 }}>صاحبي</div>
+          <div style={{ fontFamily: F.head, fontWeight: 700, fontSize: 28, opacity: .8 }}>بيكتب...</div>
+        </div>
+      </div>
+    </Abs>
+    <Logo y={28} w={170} x={50} />
+    <Bubble y={205} me time="9:41 PM">بطلب بروستد.. بدك؟</Bubble>
+    <Bubble y={375} time="9:41 PM">لا لا، شبعان والله</Bubble>
+    <Abs x={0} y={545} w={W} z={10}><div style={{ textAlign: 'center', fontFamily: F.head, fontWeight: 800, fontSize: 30, color: '#9a7f6a' }}>— وصل الطلب —</div></Abs>
+    <Bubble y={605} time="10:12 PM" r={1}>بس قطعة وحدة..</Bubble>
+    <Bubble y={775} time="10:14 PM" r={-1}>هاي آخر قطعة.. والله</Bubble>
+    <Bubble y={945} me time="10:15 PM">وين راحت الوجبة؟؟</Bubble>
+    <Abs x={0} y={1135} w={W} z={20}>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ display: 'inline-block', ...sticker(C.mustard, C.redDeep), fontSize: 60, padding: '12px 48px 20px', borderRadius: 60, transform: 'rotate(-2deg)' }}>منشن صاحبك اللي «شبعان»</div>
+      </div>
+    </Abs>
+    <Abs x={0} y={1265} w={W} z={20}><div style={{ textAlign: 'center', fontFamily: F.num, fontWeight: 700, fontSize: 32, color: C.red }} dir="ltr">order.broasted3ltareeq.com</div></Abs>
+  </AbsoluteFill>
+);
+
+export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15];
 export const Blank: React.FC = () => <AbsoluteFill />;
