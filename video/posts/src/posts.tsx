@@ -462,20 +462,29 @@ export const P12: React.FC = () => (
 );
 
 
-// 13 — pick a side: team broasted or team tender, a diagonal split with a «ولا؟» badge; answers go in the comments
-const Team: React.FC<{ t: string; sub: string; x: number; y: number; dark?: boolean }> = ({ t, sub, x, y, dark }) => (
-  <Abs x={x} y={y} w={500} z={20}>
-    <div style={{ textAlign: 'center', lineHeight: 1.05 }}>
-      <div style={{ fontFamily: F.head, fontWeight: 900, fontSize: 40, color: dark ? C.red : C.mustard }}>فريق</div>
-      <div style={{ fontFamily: F.fun, fontSize: 128, color: dark ? C.redDeep : '#fff', textShadow: dark ? 'none' : `0 8px 0 ${C.redDeep}` }}>{t}</div>
-      <div style={{ fontFamily: F.head, fontWeight: 800, fontSize: 34, color: dark ? C.ink : '#fff', opacity: .9, marginTop: 6 }}>{sub}</div>
+// 13 — pick a side: team broasted or team tender, a diagonal split with a «ولا؟» badge; answers go in the comments.
+// No food cut-outs: big type, outline echoes and the brand mascot on the road.
+const Team: React.FC<{ t: string; sub: string; y: number; dark?: boolean }> = ({ t, sub, y, dark }) => (
+  <Abs x={0} y={y} w={W} z={20}>
+    <div style={{ textAlign: 'center', lineHeight: 1 }}>
+      <div style={{ fontFamily: F.head, fontWeight: 900, fontSize: 52, color: dark ? C.red : C.mustard }}>فريق</div>
+      <div style={{ fontFamily: F.fun, fontSize: 200, color: dark ? C.redDeep : '#fff', textShadow: dark ? '0 8px 0 rgba(255,255,255,.45)' : `0 10px 0 ${C.redDeep}` }}>{t}</div>
+      <div style={{ display: 'inline-block', marginTop: 8, fontFamily: F.head, fontWeight: 800, fontSize: 40, padding: '6px 30px 12px', borderRadius: 40,
+        color: dark ? '#fff' : C.red, background: dark ? C.redDeep : C.mustard }}>{sub}</div>
     </div>
   </Abs>
 );
+const Echo: React.FC<{ t: string; y: number; r: number; color: string }> = ({ t, y, r, color }) => (
+  <div style={{ position: 'absolute', left: -200, width: W + 400, top: y, textAlign: 'center', fontFamily: F.fun, fontSize: 300, lineHeight: 1, whiteSpace: 'nowrap',
+    color: 'transparent', WebkitTextStroke: `3px ${color}`, transform: `rotate(${r}deg)`, zIndex: 1 }}>{t}</div>
+);
 export const P13: React.FC = () => (
   <AbsoluteFill style={{ background: C.red, overflow: 'hidden' }}>
-    <AbsoluteFill style={{ background: `radial-gradient(70% 50% at 75% 25%, ${C.redHi}, ${C.red} 60%, ${C.redLo})` }} />
-    <AbsoluteFill style={{ background: `linear-gradient(160deg, #ffd27a, ${C.mustard} 60%, #e89a1c)`, clipPath: 'polygon(0 62%, 100% 38%, 100% 100%, 0 100%)' }} />
+    <AbsoluteFill style={{ background: `radial-gradient(70% 50% at 50% 22%, ${C.redHi}, ${C.red} 60%, ${C.redLo})` }} />
+    <Echo t="بروستد بروستد" y={40} r={-6} color="rgba(255,255,255,.10)" />
+    <AbsoluteFill style={{ background: `linear-gradient(160deg, #ffd27a, ${C.mustard} 60%, #e89a1c)`, clipPath: 'polygon(0 62%, 100% 38%, 100% 100%, 0 100%)', zIndex: 1 }}>
+      <Echo t="تندر تندر تندر" y={960} r={-6} color="rgba(142,5,11,.12)" />
+    </AbsoluteFill>
     {/* the road along the split */}
     <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 2 }}>
       <line x1={-20} y1={842} x2={1100} y2={508} stroke={C.redDeep} strokeWidth={70} />
@@ -483,18 +492,17 @@ export const P13: React.FC = () => (
       <line x1={-20} y1={806} x2={1100} y2={472} stroke={C.mustard} strokeWidth={6} />
       <line x1={-20} y1={878} x2={1100} y2={544} stroke={C.mustard} strokeWidth={6} />
     </svg>
-    <Logo y={36} w={210} x={60} />
-    <Team t="البروستد" sub="مقرمش.. وبيطقطق" x={520} y={150} />
-    <Pic src="food/cut16.webp" x={-30} y={110} w={600} r={-6} z={10} style={{ filter: 'drop-shadow(0 30px 30px rgba(40,0,0,.5))' }} />
-    <Team t="التندر" sub="بدون عظم.. وبيتغمّس" x={60} y={900} dark />
-    <Pic src="food/cut20.webp" x={500} y={830} w={620} r={6} z={10} style={{ filter: 'drop-shadow(0 30px 30px rgba(90,40,0,.4))' }} />
-    {/* the badge on the road */}
-    <Abs x={W / 2 - 115} y={675 - 115} w={230} h={230} z={30}>
+    <Logo y={34} w={200} />
+    <Team t="البروستد" sub="مقرمش.. وبيطقطق" y={200} />
+    <Team t="التندر" sub="بدون عظم.. وبيتغمّس" y={855} dark />
+    {/* the mascot stands on the road, the badge beside it */}
+    <Pic src="brand/mascot.png" x={150} y={470} w={170} r={-10} z={25} style={{ filter: 'drop-shadow(0 16px 14px rgba(40,0,0,.45))' }} />
+    <Abs x={W / 2 + 40} y={640 - 115} w={230} h={230} z={30}>
       <div style={{ width: 230, height: 230, borderRadius: 115, background: C.ink, border: `10px solid #fff`, boxShadow: '0 20px 40px rgba(0,0,0,.4)', display: 'grid', placeItems: 'center', transform: 'rotate(-8deg)' }}>
         <span style={{ fontFamily: F.fun, fontSize: 110, color: C.mustard, lineHeight: 1, marginTop: 10 }}>ولا؟</span>
       </div>
     </Abs>
-    <Abs x={0} y={1225} w={W} z={30}>
+    <Abs x={0} y={1235} w={W} z={30}>
       <div style={{ display: 'flex', justifyContent: 'center' }}>
         <div style={{ ...sticker(C.redDeep, '#fff'), fontSize: 46, padding: '12px 44px 18px', borderRadius: 60 }}>اختار فريقك.. واكتبلنا بالكومنتات</div>
       </div>
