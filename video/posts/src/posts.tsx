@@ -587,5 +587,47 @@ export const P15: React.FC = () => (
   </AbsoluteFill>
 );
 
-export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15];
+// 16 — winter: rain over the red, a drawn thermometer (outside: cold, our broasted: hot), stay under the blanket and we deliver. No food cut-outs.
+export const P16: React.FC = () => {
+  const drops = Array.from({ length: 70 }, (_, i) => ({ x: (i * 157) % W, y: (i * 263) % 1350, l: 30 + (i * 37) % 50, o: .12 + ((i * 13) % 10) / 40 }));
+  return (
+    <Stage glowY={60} tone="night">
+      <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 1 }}>
+        {drops.map((d, i) => <line key={i} x1={d.x} y1={d.y} x2={d.x - d.l * .35} y2={d.y + d.l} stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={d.o} />)}
+      </svg>
+      <Logo y={34} w={200} />
+      {/* thermometer */}
+      <svg width={260} height={900} style={{ position: 'absolute', left: 60, top: 230, zIndex: 5, overflow: 'visible', transform: 'scale(.82)', transformOrigin: '0 0' }}>
+        <defs><linearGradient id="hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={C.mustard} /><stop offset=".55" stopColor="#ff5a1f" /><stop offset="1" stopColor={C.redHi} /></linearGradient></defs>
+        <rect x={80} y={20} width={100} height={700} rx={50} fill="#fff" />
+        <circle cx={130} cy={790} r={95} fill="#fff" />
+        <rect x={100} y={130} width={60} height={640} rx={30} fill="url(#hot)" />
+        <circle cx={130} cy={790} r={72} fill={C.redHi} />
+        <rect x={100} y={40} width={60} height={110} rx={30} fill="#bfe3ff" />
+        {[200, 300, 400, 500, 600].map(y => <line key={y} x1={185} y1={y} x2={215} y2={y} stroke="#fff" strokeWidth={8} strokeLinecap="round" />)}
+        {/* steam over the bulb */}
+        <g stroke={C.mustard} strokeWidth={10} fill="none" strokeLinecap="round">
+          <path d="M235 760 c20 -25 -20 -45 0 -70" /><path d="M265 790 c20 -25 -20 -45 0 -70" />
+        </g>
+      </svg>
+      <Abs x={330} y={240} w={700} z={10}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontFamily: F.head, fontWeight: 800, fontSize: 44, color: '#bfe3ff' }}>برا</div>
+          <div style={{ fontFamily: F.fun, fontSize: 230, lineHeight: 1, color: 'rgba(191,227,255,.18)', WebkitTextStroke: '7px #dff1ff' }}>برد</div>
+        </div>
+      </Abs>
+      <Abs x={330} y={640} w={700} z={10}>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontFamily: F.head, fontWeight: 800, fontSize: 44, color: C.mustard }}>والبروستد</div>
+          <div style={{ fontFamily: F.fun, fontSize: 210, lineHeight: 1, color: '#fff', textShadow: `0 10px 0 ${C.redDeep}, 0 0 60px ${C.mustard}99` }}>سخن</div>
+        </div>
+      </Abs>
+      <Line y={1060} size={60}>خليك تحت البطانية..</Line>
+      <Line y={1140} size={50} color={C.mustard}>وإحنا بنوصلك لباب البيت</Line>
+      <Pill y={1240} />
+    </Stage>
+  );
+};
+
+export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16];
 export const Blank: React.FC = () => <AbsoluteFill />;
