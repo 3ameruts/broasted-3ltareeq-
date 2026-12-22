@@ -510,5 +510,41 @@ export const P13: React.FC = () => (
   </AbsoluteFill>
 );
 
-export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13];
+// 14 — open hours: a 24-hour clock whose rim is a ring road; the stretch we're open (12 noon → 3 am, 15 of 24 hours) is lit. No food cut-outs.
+export const P14: React.FC = () => {
+  const cx = W / 2, cy = 650, R = 300;
+  // 24-hour dial, midnight at the top
+  const pt = (h: number, r = R) => { const a = (h / 24) * 2 * Math.PI - Math.PI / 2; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const [x12, y12] = pt(12), [x3, y3] = pt(27);
+  return (
+    <Stage glowY={45}>
+      <Logo y={34} w={200} />
+      <Line y={185} size={64} color={C.mustard}>جوعان بأي ساعة؟</Line>
+      <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 5 }}>
+        <circle cx={cx} cy={cy} r={R + 60} fill="rgba(70,0,4,.35)" />
+        <circle cx={cx} cy={cy} r={R} fill="none" stroke={C.redDeep} strokeWidth={86} />
+        <circle cx={cx} cy={cy} r={R + 47} fill="none" stroke="rgba(250,182,76,.45)" strokeWidth={5} />
+        <circle cx={cx} cy={cy} r={R - 47} fill="none" stroke="rgba(250,182,76,.45)" strokeWidth={5} />
+        {/* lit: 12 noon (bottom) clockwise through the evening and midnight to 3 am */}
+        <path d={`M${x12} ${y12} A${R} ${R} 0 1 1 ${x3} ${y3}`} fill="none" stroke={C.mustard} strokeWidth={64} strokeLinecap="round" />
+        <circle cx={cx} cy={cy} r={R} fill="none" stroke="#fff" strokeWidth={7} strokeDasharray="30 26" opacity={.9} />
+        {Array.from({ length: 24 }, (_, h) => { const [a0, b0] = pt(h, R - 72), [a1, b1] = pt(h, R - (h % 6 ? 86 : 104)); return <line key={h} x1={a0} y1={b0} x2={a1} y2={b1} stroke="#fff" strokeWidth={h % 6 ? 5 : 10} strokeLinecap="round" opacity={h % 6 ? .6 : 1} />; })}
+      </svg>
+      {/* markers on the road */}
+      <Abs x={x12 - 95} y={y12 - 36} w={190} z={10}><div style={{ ...sticker('#fff', C.red), fontSize: 38, padding: '4px 0 10px', textAlign: 'center' }}>12 الظهر</div></Abs>
+      <Abs x={x3 - 90} y={y3 - 36} w={180} z={10} r={20}><div style={{ ...sticker(C.ink, C.mustard), fontSize: 38, padding: '4px 0 10px', textAlign: 'center' }}>3 الفجر</div></Abs>
+      <Abs x={cx - 200} y={cy - 120} w={400} z={10}>
+        <div style={{ textAlign: 'center', color: '#fff', lineHeight: 1 }}>
+          <div style={{ fontFamily: F.num, fontWeight: 900, fontSize: 170, textShadow: `0 8px 0 ${C.redDeep}` }}>15</div>
+          <div style={{ fontFamily: F.head, fontWeight: 900, fontSize: 54, marginTop: -4 }}>ساعة باليوم</div>
+        </div>
+      </Abs>
+      <Line y={1050} size={78}>كل يوم.. وإحنا عالطريق</Line>
+      <Line y={1150} size={42} color="#ffe2b0">من 12 الظهر لـ 3 الفجر، بالفروع الثلاثة</Line>
+      <Pill y={1240} />
+    </Stage>
+  );
+};
+
+export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14];
 export const Blank: React.FC = () => <AbsoluteFill />;
