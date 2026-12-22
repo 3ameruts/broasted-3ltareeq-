@@ -27,15 +27,18 @@ for name, mid, _title, ext in rows:
 ALIGN = {'whoosh': .3, 'swoosh': .15, 'whip': .14, 'transmit': 1.2}
 GAIN = dict(impact=.8, logo=.8, whoosh=.45, swoosh=.4, whip=.45, reveal=.4, pop=.45, hardpop=.42, scroll=.35, tap=.5, cart=.55, focus=.35, confirm=.55,
             transmit=.5, deep=.8, notify=.55, chime=.45, uiok=.45, fry=.38, hit=.42, box=.6, sparkle=.38)
-TOTAL = json.load(open(os.path.join(HERE, '../src/timeline.json')))['duration']
+# LOYALTY=1: the loyalty reel (audio/cues-loyalty.json, 25 s) instead of the ordering reel
+LOY = os.environ.get('LOYALTY') == '1'
+TOTAL = 25 if LOY else json.load(open(os.path.join(HERE, '../src/timeline.json')))['duration']
 n = int(SR * TOTAL); mix = np.zeros((n + SR * 6, 2))
-for name, at in json.load(open(os.path.join(HERE, 'cues.json'))):
+for name, at in json.load(open(os.path.join(HERE, 'cues-loyalty.json' if LOY else 'cues.json'))):
     x = S[name] * GAIN[name]
     if name in ALIGN: at = at + ALIGN[name] - peak_t(x)
     a = max(0, int(SR * at)); mix[a:a + len(x)] += x[:len(mix) - a]
 mix = mix[:n]; mix[-int(SR * .4):] *= np.linspace(1, 0, int(SR * .4))[:, None]
 mix = np.tanh(mix * 1.1) / np.tanh(1.1); mix = mix / (np.abs(mix).max() + 1e-9) * .92
 os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-with wave.open(os.path.join(HERE, 'out', 'effects.wav'), 'wb') as w:
+OUTF = os.path.join(HERE, 'out', 'effects-loyalty.wav' if LOY else 'effects.wav')
+with wave.open(OUTF, 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
-print('effects ->', os.path.join(HERE, 'out', 'effects.wav'))
+print('effects ->', OUTF)
