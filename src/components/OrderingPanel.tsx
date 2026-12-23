@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import ZonesPanel from './ZonesPanel';
+import DistancePanel from './DistancePanel';
 
 // Admin tab: online ordering on/off, the "order online" button on the site, ordering hours,
 // CliQ details shown to customers, and whether each branch's printer PC is connected.
@@ -87,6 +88,7 @@ export default function OrderingPanel({ flash }: { flash: (text: string, bad?: b
         </div>
       </section>
       <SpicePanel flash={flash} />
+      <DistancePanel flash={flash} />
       <ZonesPanel flash={flash} />
       <PushPanel flash={flash} />
       <WhatsAppPanel flash={flash} />

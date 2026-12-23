@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Banknote, Gift, LocateFixed, MapPin, Smartphone, Star } from 'lucide-react';
 import { spiceLabel, usePersisted, type Cart } from '../cart';
-import { createOrder, ERRORS, imgUrl, latestOrder, money, normPhone, rememberOrder, zoneFee, type OrderPayload, type Settings, type Zone } from '../data';
+import { createOrder, deliveryQuote, ERRORS, imgUrl, latestOrder, money, normPhone, rememberOrder, zoneFee, type OrderPayload, type Quote, type Settings, type Zone } from '../data';
 import { fmt, openAccount, pickReward, pickedReward, pts, refreshMe, useAccount } from '../account';
 import { fixedSpice } from '../spice';
 import type { Content } from '../../lib/types';
@@ -58,8 +58,14 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
   const hasZones = mode === 'delivery' && zones.length > 0;
   const [zone, setZone] = useState<Zone | null>(() => zones.find(z => z.name === c.area) ?? null);
   const [notListed, setNotListed] = useState(false);
-  const picked = hasZones && !notListed ? zone : null;
-  const fee = picked && picked.fee_max == null ? picked.fee : null;  // a from–to area is confirmed by phone
+  // by distance: the customer's place gives the fee, and the area is then just written in the address
+  const byDistance = mode === 'delivery' && !!settings.distance_enabled;
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteNote, setQuoteNote] = useState('');
+  const quoted = byDistance ? quote : null;
+  const askArea = hasZones && !notListed && !quoted;
+  const picked = askArea ? zone : null;
+  const fee = quoted ? quoted.fee : picked && picked.fee_max == null ? picked.fee : null;  // a from–to area is confirmed by phone
   const total = cart.total + (fee ?? 0);
   const topRef = useRef<HTMLDivElement>(null);
   useEffect(() => { topRef.current?.scrollIntoView(); }, []);
@@ -67,15 +73,27 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
 
   const shareLocation = () => {
     setLocState('busy');
-    position().then(p => { setLoc(p); setLocState('idle'); }, () => setLocState('error'));
+    setQuoteNote('');
+    position().then(async ({ lat, lng, accuracy }) => {
+      const p = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+      if (byDistance) {
+        // a computer or a weak signal can be kilometres off: no price from that, and no wrong pin for the driver
+        if (accuracy > 200) { setLocState('idle'); setQuoteNote('موقعك مش واضح كفاية لحساب المسافة. شغّل الـ GPS وجرّب مرة ثانية، أو كمّل بمنطقتك.'); return; }
+        const q = await deliveryQuote(branchId, p);
+        if (typeof q === 'object') setQuote(q);
+        else setQuoteNote(q === 'too_far' ? 'موقعك بعيد عن حساب المسافة. كمّل بمنطقتك وبيطلعلك سعرها.' : 'ما قدرنا نحسب المسافة هسّا. كمّل بمنطقتك.');
+      }
+      setLoc(p); setLocState('idle');
+    }).catch(() => setLocState('error'));
   };
+  const dropLocation = () => { setLoc(null); setQuote(null); setQuoteNote(''); };
 
   const validate = () => {
     const e: typeof errors = {};
     if (c.name.trim().length < 2) e.name = 'اكتب اسمك.';
     if (!phoneOk(c.phone)) e.phone = 'رقم أردني، مثل 0791234567.';
     if (mode === 'delivery') {
-      if (hasZones && !notListed) { if (!zone) e.area = 'اختار منطقتك من القائمة، أو اكبس «منطقتي مش بالقائمة».'; }
+      if (askArea) { if (!zone) e.area = 'اختار منطقتك من القائمة، أو اكبس «منطقتي مش بالقائمة».'; }
       else if (!c.area.trim()) e.area = 'اكتب المنطقة أو الحي.';
       if (!c.street.trim()) e.street = 'اكتب الشارع.';
       if (!c.building.trim()) e.building = 'اكتب رقم أو اسم البناية.';
@@ -111,6 +129,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
       session: samePhone ? account!.session : undefined,
       reward: reward ? { id: reward.id, spice: rewardAsks ? (rewardFixed ?? rewardSpice) : undefined } : undefined,
       zone_id: picked ? picked.id : undefined,
+      quote_id: quoted?.id,
       items: cart.lines.map(l => ({ item_id: l.item_id, qty: l.qty, note: l.note || undefined, spice: l.spice, hot: l.spice === 'mixed' ? l.hot : undefined, options: l.options.map(o => ({ id: o.id, qty: o.qty })) })),
     };
     setMessage('');
@@ -228,13 +247,33 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
       {mode === 'delivery' && (
         <section className="flex flex-col gap-4">
           <h2 className="text-lg font-bold">عنوان التوصيل</h2>
-          {hasZones && (
+          {byDistance && (quoted ? (
+            <div className="flex flex-col gap-2 rounded-2xl border-2 border-brand-deep bg-white px-4 py-3" role="status">
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 font-bold"><MapPin size={18} className="text-brand-deep" /> المسافة <span className="num">{quoted.km.toFixed(1)}</span> كم</span>
+                <span className="text-sm">توصيل <b className="num">{money(quoted.fee)}</b> د.أ</span>
+              </div>
+              <p className="text-sm text-soft">السعر لمكانك هسّا. إذا التوصيل لمكان ثاني، اكبس «شيل الموقع» واختار المنطقة.</p>
+              <div className="flex gap-5 text-sm font-bold">
+                {loc && <a className="flex min-h-11 items-center underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`}>شوف الموقع على الخريطة</a>}
+                <button className="min-h-11 text-soft underline" onClick={dropLocation}>شيل الموقع</button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Button variant="outline" onClick={shareLocation} disabled={locState === 'busy'}>
+                <LocateFixed size={18} />{locState === 'busy' ? 'بنحسب المسافة…' : 'احسب التوصيل من موقعي'}
+              </Button>
+              <p className="text-sm text-soft" role="status">{quoteNote || (locState === 'error' ? 'ما قدرنا ناخذ موقعك. كمّل بمنطقتك.' : 'أو اختار منطقتك من تحت.')}</p>
+            </div>
+          ))}
+          {hasZones && !quoted && (
             <button onClick={() => { setNotListed(!notListed); setZone(null); setC(p => ({ ...p, area: '' })); setErrors(e => ({ ...e, area: undefined })); }}
               className={cn('flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 px-4 font-bold', notListed ? 'border-brand-deep bg-brand/5 text-brand-deep' : 'border-line bg-white')}>
               {notListed ? '← رجوع لقائمة المناطق' : 'منطقتي مش بالقائمة'}
             </button>
           )}
-          {hasZones && !notListed ? (
+          {askArea ? (
             <Field id="f-area" label="منطقتك" error={errors.area}>
               <ZonePicker zones={zones} value={zone} invalid={!!errors.area}
                 onPick={z => { setZone(z); setC(p => ({ ...p, area: z?.name ?? '' })); if (z) setErrors(e => ({ ...e, area: undefined })); }} />
@@ -245,7 +284,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
               <Field id="f-area" label="المنطقة أو الحي" error={errors.area}>
                 <Input id="f-area" autoComplete="address-level3" value={c.area} onChange={set('area')} invalid={!!errors.area} maxLength={80} />
               </Field>
-              {hasZones && <p className="-mt-2 rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-semibold">سعر التوصيل لمنطقتك بيحكيلك ياه الكول سنتر لما يتصل يأكّد الطلب.</p>}
+              {hasZones && !quoted && <p className="-mt-2 rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-semibold">سعر التوصيل لمنطقتك بيحكيلك ياه الكول سنتر لما يتصل يأكّد الطلب.</p>}
             </>
           )}
           <Field id="f-street" label="الشارع" error={errors.street}>
@@ -262,10 +301,10 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
           <Field id="f-landmark" label="أقرب معلم" optional>
             <Input id="f-landmark" value={c.landmark} onChange={set('landmark')} maxLength={120} placeholder="مثلاً: جنب مسجد…" />
           </Field>
-          <Button variant="outline" onClick={shareLocation} disabled={locState === 'busy'} className={cn(loc && 'border-brand-deep text-brand-deep')}>
+          {!byDistance && <Button variant="outline" onClick={shareLocation} disabled={locState === 'busy'} className={cn(loc && 'border-brand-deep text-brand-deep')}>
             {loc ? <><MapPin size={18} /> تم إضافة موقعك</> : <><LocateFixed size={18} />{locState === 'busy' ? 'بندوّر…' : 'أضف موقعي على الخريطة (اختياري)'}</>}
-          </Button>
-          {locState === 'error' && <p className="-mt-2 text-sm text-soft">ما قدرنا ناخذ موقعك. العنوان المكتوب بيكفي.</p>}
+          </Button>}
+          {!byDistance && locState === 'error' && <p className="-mt-2 text-sm text-soft">ما قدرنا ناخذ موقعك. العنوان المكتوب بيكفي.</p>}
         </section>
       )}
 
@@ -322,7 +361,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         )}
         {fee !== null && (
           <div className="mt-3 flex justify-between gap-2 border-t border-line pt-3 text-sm">
-            <span>التوصيل ({zone?.name})</span><span className="num">{money(fee)}</span>
+            <span>التوصيل ({quoted ? <><span className="num">{quoted.km.toFixed(1)}</span> كم</> : zone?.name})</span><span className="num">{money(fee)}</span>
           </div>
         )}
         <div className={cn('flex justify-between font-bold', fee === null ? 'mt-3 border-t border-line pt-3' : 'mt-1')}>

@@ -13,7 +13,7 @@ export type Settings = {
   cliq_alias: string | null; cliq_name: string | null;
   sauce_category: string; cheese_item_id: string | null; cheese_category: string; require_otp?: boolean; zones_enabled?: boolean; keep_days?: number; spice_categories?: string[];
   spice_split?: SplitRules;
-  loyalty_enabled?: boolean; loyalty_rate?: number; remember_login?: boolean;
+  loyalty_enabled?: boolean; loyalty_rate?: number; remember_login?: boolean; distance_enabled?: boolean;
 };
 export type OrderBranch = { id: string; code: string; name: string; accepting: boolean; paused_until: string | null };
 export type Unavailable = { branch_id: string; item_id: string; until: string | null };
@@ -93,11 +93,22 @@ export function addonsFor(cat: Category, content: Content, s: Settings) {
 export type OrderPayload = {
   idempotency_key: string; branch_id: string; type: 'pickup' | 'delivery'; name: string; phone: string;
   address?: { area: string; street: string; building: string; floor?: string; landmark?: string };
-  location?: { lat: number; lng: number } | null; note?: string; pay_method: 'cash' | 'cliq'; change_for?: number | null; device?: string; zone_id?: number;
+  location?: { lat: number; lng: number } | null; note?: string; pay_method: 'cash' | 'cliq'; change_for?: number | null; device?: string; zone_id?: number; quote_id?: string;
   session?: string; reward?: { id: number; spice?: 'regular' | 'hot' };
   items: { item_id: string; qty: number; note?: string; spice?: Spice; hot?: number; options: { id: string; qty: number }[] }[];
 };
 export type CreateResult = { ok: true; token: string; number: number; subtotal: number; repeat?: boolean; delivery_fee?: number; reward?: string } | { ok: false; error: string; items?: string[]; number?: number; branch?: string; status?: string; points?: number };
+
+// delivery fee by road distance (Edge Function «delivery-quote»); any problem means the area prices are used instead
+export type Quote = { id: string; km: number; fee: number };
+export async function deliveryQuote(branch_id: string, p: { lat: number; lng: number }): Promise<Quote | 'too_far' | 'failed'> {
+  try {
+    const { data, error } = await db.functions.invoke('delivery-quote', { body: { branch_id, ...p } });
+    if (error) return 'failed';
+    if (data?.ok) return { id: data.id, km: Number(data.km), fee: Number(data.fee) };
+    return data?.error === 'too_far' ? 'too_far' : 'failed';
+  } catch { return 'failed'; }
+}
 
 export async function createOrder(p: OrderPayload): Promise<CreateResult> {
   const { data, error } = await db.rpc('create_order', { p });
