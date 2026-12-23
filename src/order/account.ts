@@ -73,6 +73,8 @@ export async function logout(everywhere = false) {
   clearAccount();
   if (a) await db.rpc('account_logout', { p_session: a.session, p_everywhere: everywhere }).then(() => {}, () => {});
 }
+// a login the device doesn't keep (an order placed with someone else's number)
+export const dropSession = (session: string) => { db.rpc('account_logout', { p_session: session, p_everywhere: false }).then(() => {}, () => {}); };
 export async function deleteAccount() {
   const a = readAccount(); if (!a) return false;
   const { data, error } = await db.rpc('account_delete', { p_session: a.session });

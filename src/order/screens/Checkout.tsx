@@ -200,7 +200,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         <Field id="f-name" label="الاسم" error={errors.name}>
           <Input id="f-name" autoComplete="name" value={c.name} onChange={set('name')} invalid={!!errors.name} maxLength={60} />
         </Field>
-        <Field id="f-phone" label="رقم الجوال" hint={samePhone ? 'مسجّل دخول بهالرقم.' : loyalty ? 'رح يوصلك كود على الواتساب، وبتسجّل دخول وبتنحسبلك النقاط.' : 'الفرع ممكن يتصل يأكد الطلب.'} error={errors.phone}>
+        <Field id="f-phone" label="رقم الجوال" hint={samePhone ? 'مسجّل دخول بهالرقم.' : account && requireOtp ? 'هاد مش رقم حسابك: رح يوصله كود على الواتساب لهالطلب.' : loyalty ? 'رح يوصلك كود على الواتساب، وبتسجّل دخول وبتنحسبلك النقاط.' : 'الفرع ممكن يتصل يأكد الطلب.'} error={errors.phone}>
           <Input id="f-phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="text-right" placeholder="07XXXXXXXX"
             value={c.phone} onChange={set('phone')} invalid={!!errors.phone} maxLength={16} />
         </Field>
@@ -402,7 +402,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
       {mapAt && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-paper font-bold" role="status">عم نفتح الخريطة…</div>}>
         <MapPicker start={mapAt} exact={mapAt.exact} contactPhone={contactPhone} onPick={p => void place(p)} onClose={() => setMapAt(null)} />
       </Suspense>}
-      <PhoneCheck open={checking} phone={c.phone} contactPhone={contactPhone} earn={earn} onClose={() => setChecking(false)}
+      <PhoneCheck open={checking} phone={c.phone} contactPhone={contactPhone} guest={!!account && !samePhone} earn={earn} onClose={() => setChecking(false)}
         onVerified={device => { pass.current = { phone: normPhone(c.phone) ?? c.phone, device }; setChecking(false); setTimeout(submit, 0); }}
         onOpenOrder={showOpenOrder} />
     </div>

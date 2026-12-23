@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, Phone } from 'lucide-react';
 import { sendOtp, verifyOtp, type OtpResult } from '../data';
-import { saveAccount } from '../account';
+import { dropSession, readAccount, saveAccount } from '../account';
 import { Sheet } from '../ui/drawer';
 import { Button } from '../ui/button';
 import { Input } from '../ui/field';
@@ -16,7 +16,7 @@ const SEND_ERRORS: Record<string, string> = {
 
 // WhatsApp code: sent when the sheet opens, the customer types it. It gives a pass for this order and signs the phone in
 // to «حسابي» on this device (points, rewards). login: a code just to sign in, without an order.
-export function PhoneCheck({ open, phone, contactPhone, onClose, onVerified, onOpenOrder, login, earn }: { open: boolean; phone: string; contactPhone?: string; onClose: () => void; onVerified: (device: string) => void; onOpenOrder?: (r: OtpResult) => void; login?: boolean; earn?: number }) {
+export function PhoneCheck({ open, phone, contactPhone, onClose, onVerified, onOpenOrder, login, guest, earn }: { open: boolean; phone: string; contactPhone?: string; onClose: () => void; onVerified: (device: string) => void; onOpenOrder?: (r: OtpResult) => void; login?: boolean; guest?: boolean; earn?: number }) {
   const [code, setCode] = useState('');
   const [late, setLate] = useState(false);   // the first wait is over: offer a phone call instead
   const [wait, setWait] = useState(0);
@@ -45,7 +45,12 @@ export function PhoneCheck({ open, phone, contactPhone, onClose, onVerified, onO
       const r: OtpResult = await verifyOtp(phone, value);
       if (r.ok && r.device) {
         sentFor.current = '';
-        if (r.session && r.phone) saveAccount({ session: r.session, phone: r.phone, name: r.name ?? null });
+        // ordering with another number while signed in: the code is for this order only, the device keeps its own account
+        const mine = readAccount();
+        if (r.session && r.phone) {
+          if (login || !mine || mine.phone === r.phone) saveAccount({ session: r.session, phone: r.phone, name: r.name ?? null });
+          else dropSession(r.session);
+        }
         onVerified(r.device);
       }
       else if (r.error === 'wrong_code') { setMessage(r.left ? `الكود غلط. ضايلك ${r.left} محاولات.` : 'الكود غلط. اطلب كود جديد.'); setCode(''); }
@@ -64,7 +69,7 @@ export function PhoneCheck({ open, phone, contactPhone, onClose, onVerified, onO
           <span>بعتنالك كود من 6 أرقام على <b>الواتساب</b> على رقم <b className="num" dir="ltr">{phone}</b>. اكتبه هون {login ? 'عشان تدخل على حسابك.' : 'عشان نأكّد طلبك.'}</span>
         </p>
         {!login && !!earn && (
-          <p className="rounded-2xl bg-mustard/20 px-3 py-2 text-sm font-semibold">⭐ وبنفس الكود بتسجّل دخول، وبتنحسبلك <span className="num">{earn.toLocaleString('en-US')}</span> نقطة على هالطلب.</p>
+          <p className="rounded-2xl bg-mustard/20 px-3 py-2 text-sm font-semibold">⭐ {guest ? 'هالكود لهالطلب بس، وبتنحسب لهالرقم' : 'وبنفس الكود بتسجّل دخول، وبتنحسبلك'} <span className="num">{earn.toLocaleString('en-US')}</span> نقطة{guest ? '.' : ' على هالطلب.'}</p>
         )}
         <Input value={code} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setCode(v); if (v.length === 6) check(v); }}
           inputMode="numeric" autoComplete="one-time-code" dir="ltr" placeholder="••••••" aria-label="كود التأكيد"
