@@ -92,6 +92,16 @@ export default function OrderApp() {
     setCartOpen(true);
   }, [store, reorder]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // an item that left the menu since it was put in the cart can't be ordered: take it out and say so
+  useEffect(() => {
+    if (!store || !categories.length) return;
+    const ids = new Set(categories.flatMap(c => c.items.map(i => i.id)));
+    const gone = cart.lines.filter(l => !ids.has(l.item_id));
+    if (!gone.length) return;
+    gone.forEach(l => cart.remove(l.key));
+    toast(`تغيّر بالمنيو: ${[...new Set(gone.map(l => l.name))].join('، ')}. اختاره من جديد.`, { duration: 7000 });
+  }, [store, categories]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // «بتحب تزيد؟»: a drink, fries and coleslaw when the cart has a meal but not these yet
   const suggestions = useMemo(() => {
     if (!store) return [];
