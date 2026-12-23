@@ -747,21 +747,22 @@ export const P19: React.FC = () => {
   );
 };
 
-// 20 — the ع of post 19 as a question and its answer: «بروستد ع الغدا؟ العشا؟ السهرة؟» … «أكيد ع الطريق» gathers them all
+// 20 — the ع of post 19 as a question and its answer: «بروستد ع الغدا؟ العشا؟ السهرة؟» … «أكيد ع الطريق» gathers them all.
+// Cream ground so the dark road stands out; red is kept for the name and the answer. One right edge (70 px) for name, letter, answer and logo.
 export const P20: React.FC = () => (
-  <Stage glowY={45}>
-    <Line y={-26} size={376} font={F.fun} style={{ lineHeight: 1.1, textShadow: `0 14px 0 ${C.redDeep}` }}>بروستد</Line>
-    <AinRoad x={324} y={122} s={.68} />
-    {['الغدا؟', 'العشا؟', 'السهرة؟'].map((w, i) => (
-      <div key={w} style={{ position: 'absolute', right: W - 630, top: 398 + i * 172, zIndex: 10, fontFamily: F.fun, fontSize: 166, lineHeight: 1, whiteSpace: 'nowrap', color: '#fff', textShadow: `0 8px 0 ${C.redDeep}` }}>{w}</div>
+  <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', background: `radial-gradient(80% 60% at 60% 45%, #fffdf7, ${C.cream} 60%, #fbe9c9)` }}>
+    <Line y={-4} size={350} font={F.fun} color={C.red} style={{ lineHeight: 1.1, textShadow: 'none' }}>بروستد</Line>
+    <AinRoad x={360} y={136} s={.63} />
+    {['الغدا', 'العشا', 'السهرة'].map((w, i) => (
+      <div key={w} style={{ position: 'absolute', right: W - 648, top: 396 + i * 162, zIndex: 10, fontFamily: F.fun, fontSize: 160, lineHeight: 1, whiteSpace: 'nowrap', color: C.ink }}>{w}<span style={{ color: C.red, marginRight: 14 }}>؟</span></div>
     ))}
     {/* the answer */}
-    <div style={{ position: 'absolute', left: 0, right: 0, top: 968, height: 214, zIndex: 12, background: C.mustard, boxShadow: `0 12px 0 ${C.redDeep}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <span style={{ fontFamily: F.fun, fontSize: 178, lineHeight: 1, marginTop: 16, whiteSpace: 'nowrap', color: C.redDeep }}>أكيد ع الطريق</span>
+    <div style={{ position: 'absolute', left: 0, right: 0, top: 930, height: 236, zIndex: 12, background: `linear-gradient(${C.redHi}, ${C.red})`, borderTop: `10px solid ${C.mustard}`, borderBottom: `10px solid ${C.mustard}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={{ fontFamily: F.fun, fontSize: 186, lineHeight: 1, marginTop: 14, whiteSpace: 'nowrap', color: '#fff' }}>أكيد <span style={{ color: C.mustard }}>ع الطريق</span></span>
     </div>
-    <Logo y={1216} w={182} x={W - 60 - 182} />
-    <div dir="ltr" style={{ position: 'absolute', left: 60, top: 1232, zIndex: 20, background: '#fff', color: C.red, borderRadius: 60, padding: '10px 38px 14px', fontFamily: F.num, fontWeight: 700, fontSize: 44, whiteSpace: 'nowrap' }}>order.broasted3ltareeq.com</div>
-  </Stage>
+    <Logo y={1194} w={222} x={W - 70 - 222} />
+    <div dir="ltr" style={{ position: 'absolute', left: 70, top: 1194, height: 124, display: 'flex', alignItems: 'center', zIndex: 20, color: C.red, fontFamily: F.num, fontWeight: 700, fontSize: 48, whiteSpace: 'nowrap' }}>order.broasted3ltareeq.com</div>
+  </AbsoluteFill>
 );
 
 export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20];
