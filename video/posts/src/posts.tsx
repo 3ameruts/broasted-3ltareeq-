@@ -710,5 +710,32 @@ export const P18: React.FC = () => {
   );
 };
 
-export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17, P18];
+// 19 — one letter: the «ع» of our name is a road, and every line shares it: ع الغدا، ع العشا، ع السهرة، ع الطريق. Type and road only, no food cut-outs
+export const P19: React.FC = () => {
+  const ain = 'M925 548 C860 470 690 480 672 590 C660 672 740 712 880 700 C700 712 590 800 600 930 C612 1085 800 1140 965 1060';
+  const words = ['الغدا', 'العشا', 'السهرة', 'الطريق'];
+  return (
+    <Stage glowY={55}>
+      <Logo y={36} w={190} />
+      <Line y={160} size={250} font={F.fun} style={{ textShadow: `0 12px 0 ${C.redDeep}` }}>بروستد</Line>
+      <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 5 }}>
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 14)">
+          <path d={ain} stroke="rgba(60,0,3,.45)" strokeWidth={136} transform="translate(0 16)" />
+          <path d={ain} stroke={C.mustard} strokeWidth={136} />
+          <path d={ain} stroke={C.ink} strokeWidth={114} />
+          {/* two lanes of dashes, so they don't pile up at the waist of the letter */}
+          <path d="M925 548 C860 470 690 480 672 590 C660 672 740 712 880 700" stroke="#fff" strokeWidth={9} strokeDasharray="36 32" />
+          <path d="M735 752 C650 795 594 850 600 930 C612 1085 800 1140 965 1060" stroke="#fff" strokeWidth={9} strokeDasharray="36 32" />
+        </g>
+      </svg>
+      {words.map((w, i) => (
+        <div key={w} style={{ position: 'absolute', right: W - 510, top: 478 + i * 164, zIndex: 10, fontFamily: F.fun, fontSize: 142, lineHeight: 1.1, whiteSpace: 'nowrap',
+          color: i === 3 ? C.mustard : '#fff', textShadow: `0 7px 0 ${C.redDeep}` }}>{w}</div>
+      ))}
+      <Pill y={1240} />
+    </Stage>
+  );
+};
+
+export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19];
 export const Blank: React.FC = () => <AbsoluteFill />;
