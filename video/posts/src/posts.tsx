@@ -711,28 +711,38 @@ export const P18: React.FC = () => {
 };
 
 // 19 — one letter: the «ع» of our name is a road, and every line shares it: ع الغدا، ع العشا، ع السهرة، ع الطريق. Type and road only, no food cut-outs
+const AIN = 'M925 548 C860 470 690 480 672 590 C660 672 740 712 880 700 C700 712 590 800 600 930 C612 1085 800 1140 965 1060';
+const AinRoad: React.FC<{ y?: number }> = ({ y = 0 }) => (
+  <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 5 }}>
+    <defs>
+      <filter id="asphalt" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" /><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  .9 0 0 0 -.42" /></filter>
+      <mask id="ainMask"><path d={AIN} fill="none" stroke="#fff" strokeWidth={118} strokeLinecap="round" strokeLinejoin="round" /></mask>
+      <linearGradient id="ainTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#453d41" /><stop offset="1" stopColor="#241f22" /></linearGradient>
+    </defs>
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round" transform={`translate(0 ${y})`}>
+      <path d={AIN} stroke="rgba(50,0,3,.55)" strokeWidth={150} transform="translate(-10 52)" style={{ filter: 'blur(16px)' }} />
+      {/* the slab's thickness */}
+      {Array.from({ length: 28 }, (_, i) => <path key={i} d={AIN} stroke={i > 25 ? '#8a4d08' : '#c67a14'} strokeWidth={146} transform={`translate(0 ${28 - i})`} />)}
+      <path d={AIN} stroke={C.mustard} strokeWidth={146} />
+      <path d={AIN} stroke="url(#ainTop)" strokeWidth={118} />
+      <g mask="url(#ainMask)"><rect x={500} y={400} width={580} height={800} filter="url(#asphalt)" opacity={.28} /></g>
+      {/* two runs of dashes, so they don't pile up at the waist of the letter */}
+      <path d="M925 548 C860 470 690 480 672 590 C660 672 740 712 880 700" stroke="#fff" strokeWidth={11} strokeDasharray="40 37" />
+      <path d="M735 752 C650 795 594 850 600 930 C612 1085 800 1140 965 1060" stroke="#fff" strokeWidth={11} strokeDasharray="38 34" />
+    </g>
+  </svg>
+);
 export const P19: React.FC = () => {
-  const ain = 'M925 548 C860 470 690 480 672 590 C660 672 740 712 880 700 C700 712 590 800 600 930 C612 1085 800 1140 965 1060';
-  const words = ['الغدا', 'العشا', 'السهرة', 'الطريق'];
+  const words = ['الغدا', 'العشا', 'السهرة'];
+  const word: React.CSSProperties = { fontFamily: F.fun, lineHeight: 1, whiteSpace: 'nowrap', textShadow: `0 7px 0 ${C.redDeep}` };
   return (
     <Stage glowY={55}>
-      <Logo y={36} w={190} />
-      <Line y={160} size={250} font={F.fun} style={{ textShadow: `0 12px 0 ${C.redDeep}` }}>بروستد</Line>
-      <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 5 }}>
-        <g fill="none" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 14)">
-          <path d={ain} stroke="rgba(60,0,3,.45)" strokeWidth={136} transform="translate(0 16)" />
-          <path d={ain} stroke={C.mustard} strokeWidth={136} />
-          <path d={ain} stroke={C.ink} strokeWidth={114} />
-          {/* two lanes of dashes, so they don't pile up at the waist of the letter */}
-          <path d="M925 548 C860 470 690 480 672 590 C660 672 740 712 880 700" stroke="#fff" strokeWidth={9} strokeDasharray="36 32" />
-          <path d="M735 752 C650 795 594 850 600 930 C612 1085 800 1140 965 1060" stroke="#fff" strokeWidth={9} strokeDasharray="36 32" />
-        </g>
-      </svg>
-      {words.map((w, i) => (
-        <div key={w} style={{ position: 'absolute', right: W - 510, top: 478 + i * 164, zIndex: 10, fontFamily: F.fun, fontSize: 142, lineHeight: 1.1, whiteSpace: 'nowrap',
-          color: i === 3 ? C.mustard : '#fff', textShadow: `0 7px 0 ${C.redDeep}` }}>{w}</div>
-      ))}
-      <Pill y={1240} />
+      <Line y={-22} size={376} font={F.fun} style={{ lineHeight: 1.1, textShadow: `0 14px 0 ${C.redDeep}` }}>بروستد</Line>
+      <AinRoad y={-4} />
+      {words.map((w, i) => <div key={w} style={{ ...word, position: 'absolute', right: W - 498, top: 425 + i * 168, zIndex: 10, fontSize: 150, color: '#fff' }}>{w}</div>)}
+      <div style={{ ...word, position: 'absolute', right: W - 498, top: 940, zIndex: 10, fontSize: 184, color: C.mustard, textShadow: `0 10px 0 ${C.redDeep}` }}>الطريق</div>
+      <Logo y={1212} w={188} x={W - 60 - 188} />
+      <div dir="ltr" style={{ position: 'absolute', left: 60, top: 1230, zIndex: 20, background: '#fff', color: C.red, borderRadius: 60, padding: '10px 38px 14px', fontFamily: F.num, fontWeight: 700, fontSize: 44, whiteSpace: 'nowrap' }}>order.broasted3ltareeq.com</div>
     </Stage>
   );
 };
