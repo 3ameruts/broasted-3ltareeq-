@@ -750,20 +750,20 @@ export const P19: React.FC = () => {
 };
 
 // 20 — the ع of post 19 as a question and its answer: «بروستد ع الغدا؟ العشا؟ السهرة؟» … «أكيد ع الطريق» gathers them all.
-// Red ground like the rest of the page. One right edge (70 px) for name, letter, answer and logo.
+// Red ground like the rest of the page. Logo top centre as on the other posts; everything sits on the centre line.
 export const P20: React.FC = () => (
   <Stage glowY={42}>
-    <Line y={-4} size={350} font={F.fun} style={{ lineHeight: 1.1, textShadow: `0 12px 0 ${C.redDeep}` }}>بروستد</Line>
-    <AinRoad x={358} y={136} s={.62} rim />
+    <Logo y={28} w={204} />
+    <Line y={106} size={322} font={F.fun} style={{ lineHeight: 1.1, textShadow: `0 12px 0 ${C.redDeep}` }}>بروستد</Line>
+    <AinRoad x={375} y={230} s={.56} rim />
     {['الغدا', 'العشا', 'السهرة'].map((w, i) => (
-      <div key={w} style={{ position: 'absolute', right: W - 648, top: 396 + i * 162, zIndex: 10, fontFamily: F.fun, fontSize: 160, lineHeight: 1, whiteSpace: 'nowrap', color: '#fff', textShadow: `0 8px 0 ${C.redDeep}` }}>{w}<span style={{ color: C.mustard, marginRight: 14 }}>؟</span></div>
+      <div key={w} style={{ position: 'absolute', right: W - 622, top: 448 + i * 154, zIndex: 10, fontFamily: F.fun, fontSize: 154, lineHeight: 1, whiteSpace: 'nowrap', color: '#fff', textShadow: `0 8px 0 ${C.redDeep}` }}>{w}<span style={{ color: C.mustard, marginRight: 14 }}>؟</span></div>
     ))}
     {/* the answer */}
-    <div style={{ position: 'absolute', left: 0, right: 0, top: 930, height: 236, zIndex: 12, background: C.mustard, boxShadow: `0 12px 0 ${C.redDeep}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <span style={{ fontFamily: F.fun, fontSize: 186, lineHeight: 1, marginTop: 14, whiteSpace: 'nowrap', color: C.ink }}>أكيد <span style={{ color: C.red }}>ع الطريق</span></span>
+    <div style={{ position: 'absolute', left: 0, right: 0, top: 950, height: 212, zIndex: 12, background: C.mustard, boxShadow: `0 12px 0 ${C.redDeep}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={{ fontFamily: F.fun, fontSize: 176, lineHeight: 1, marginTop: 14, whiteSpace: 'nowrap', color: C.ink }}>أكيد <span style={{ color: C.red }}>ع الطريق</span></span>
     </div>
-    <Logo y={1194} w={222} x={W - 70 - 222} />
-    <div dir="ltr" style={{ position: 'absolute', left: 70, top: 1194, height: 124, display: 'flex', alignItems: 'center', zIndex: 20, color: '#fff', fontFamily: F.num, fontWeight: 700, fontSize: 48, whiteSpace: 'nowrap' }}>order.broasted3ltareeq.com</div>
+    <Pill y={1220} />
   </Stage>
 );
 
