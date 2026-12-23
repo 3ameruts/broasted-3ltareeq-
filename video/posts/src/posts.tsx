@@ -752,7 +752,7 @@ export const P19: React.FC = () => {
 // 20 — the ع of post 19 as a question and its answer: «بروستد ع الغدا؟ العشا؟ السهرة؟» … «أكيد ع الطريق» gathers them all.
 // Red ground like the rest of the page. Logo top centre as on the other posts; everything sits on the centre line.
 export const P20: React.FC = () => (
-  <Stage glowY={42}>
+  <Stage glowY={42}><Mid>
     <Logo y={28} w={204} />
     <Line y={106} size={322} font={F.fun} style={{ lineHeight: 1.1, textShadow: `0 12px 0 ${C.redDeep}` }}>بروستد</Line>
     <AinRoad x={375} y={230} s={.56} rim />
@@ -764,7 +764,7 @@ export const P20: React.FC = () => (
       <span style={{ fontFamily: F.fun, fontSize: 176, lineHeight: 1, marginTop: 14, whiteSpace: 'nowrap', color: C.ink }}>أكيد <span style={{ color: C.red }}>ع الطريق</span></span>
     </div>
     <Pill y={1220} />
-  </Stage>
+  </Mid></Stage>
 );
 
 export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20];

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Composition } from 'remotion';
 import './fonts';
-import { P11, P12, POSTS } from './posts';
+import { P11, P12, P20, POSTS } from './posts';
 import { SH2, Stand, Stand2, SW2 } from './stand';
 import { Jumaa, Jumaa2, Jumaa3, Jumaa4, Jumaa5 } from './jumaa';
 import { H, W } from './theme';
@@ -12,6 +12,7 @@ export const Root: React.FC = () => (
   <>{POSTS.map((P, i) => <Composition key={i} id={`Post${String(i + 1).padStart(2, '0')}`} component={P} width={W} height={H} fps={30} durationInFrames={1} />)}
     <Composition id="Post11T" component={P11} width={W} height={1440} fps={30} durationInFrames={1} />
     <Composition id="Post12T" component={P12} width={W} height={1440} fps={30} durationInFrames={1} />
+    <Composition id="Post20T" component={P20} width={W} height={1440} fps={30} durationInFrames={1} />
     <Composition id="ReelYaman" component={Yaman} width={1080} height={1920} fps={30} durationInFrames={968} />
     <Composition id="NfcStand" component={Stand} width={SW2} height={SH2} fps={30} durationInFrames={1} />
     <Composition id="NfcStand2" component={Stand2} width={SW2} height={SH2} fps={30} durationInFrames={1} />
