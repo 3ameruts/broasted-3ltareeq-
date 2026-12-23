@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Banknote, Gift, LocateFixed, MapPin, Smartphone, Star } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Banknote, Gift, History, LocateFixed, MapPin, Smartphone, Star } from 'lucide-react';
 import { spiceLabel, usePersisted, type Cart } from '../cart';
 import { createOrder, deliveryQuote, ERRORS, imgUrl, latestOrder, money, normPhone, rememberOrder, zoneFee, type OrderPayload, type Quote, type Settings, type Zone } from '../data';
 import { fmt, openAccount, pickReward, pickedReward, pts, refreshMe, useAccount } from '../account';
@@ -15,6 +15,7 @@ import { position } from '../../lib/geo';
 import { session, uid } from '../ui/browser';
 
 type Customer = { name: string; phone: string; area: string; street: string; building: string; floor: string; landmark: string };
+const LAST_PLACE = 'broasted-order-place-v1';
 const MapPicker = lazy(() => import('./MapPin'));
 const IRBID = { lat: 32.5400, lng: 35.8600 };
 const EMPTY: Customer = { name: '', phone: '', area: '', street: '', building: '', floor: '', landmark: '' };
@@ -65,7 +66,10 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
   // with the place on the map, only the area has to be written
   const shortAddress = byDistance && !!settings.short_address;
   const [quote, setQuote] = useState<Quote | 'too_far' | 'failed' | null>(null);
-  const [mapAt, setMapAt] = useState<{ lat: number; lng: number; exact: boolean } | null>(null);
+  const [mapAt, setMapAt] = useState<{ lat: number; lng: number; exact: boolean; why?: string } | null>(null);
+  // the place of the last order from this device: one tap for a customer who orders home again
+  const [lastPlace] = usePersisted<{ lat: number; lng: number; area: string } | null>(LAST_PLACE, null);
+  const known = useMemo(() => content.branches.map(b => ({ name: b.name.replace('فرع ', ''), kind: 1, lat: b.lat, lng: b.lng })), [content.branches]);
   const [placeError, setPlaceError] = useState('');
   const quoted = byDistance && quote && typeof quote === 'object' ? quote : null;
   const askArea = hasZones && !notListed;
@@ -82,16 +86,16 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
     const q = await deliveryQuote(branchId, p);
     setQuote(q); setLoc(p); setLocState('idle');
   };
-  const openMap = (p?: { lat: number; lng: number }) => setMapAt(p ? { ...p, exact: false } : { ...branchPoint, exact: false });
+  const openMap = (why?: string, p?: { lat: number; lng: number }) => setMapAt({ ...(p ?? branchPoint), exact: false, why });
   const shareLocation = () => {
     setLocState('busy');
-    position().then(({ lat, lng, accuracy }) => {
+    position(byDistance ? 10000 : 15000).then(({ lat, lng, accuracy }) => {
       const p = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
       if (!byDistance) { setLoc(p); setLocState('idle'); return; }
       // a computer or a weak signal can be far off: the customer puts the pin on the right place
-      if (accuracy > 200) { setLocState('idle'); openMap(p); return; }
+      if (accuracy > 200) { setLocState('idle'); openMap('هاد موقعك بالتقريب. حرّك الخريطة لبيتك بالزبط.', p); return; }
       void place(p);
-    }, () => { if (byDistance) { setLocState('idle'); openMap(); } else setLocState('error'); });
+    }, () => { if (byDistance) { setLocState('idle'); openMap('تلفونك ما أعطانا موقعك، مش مشكلة. ابحث عن منطقتك، أو اكبس على بيتك بالخريطة.'); } else setLocState('error'); });
   };
 
   const validate = () => {
@@ -152,6 +156,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
           refreshMe();
           rememberOrder({ token: r.token, number: r.number, phone: normPhone(c.phone) ?? c.phone, at: Date.now(),
             lines: cart.lines.map(l => ({ item_id: l.item_id, qty: l.qty, note: l.note, spice: l.spice, hot: l.hot, options: l.options.map(o => ({ id: o.id, qty: o.qty })) })) });
+          if (byDistance && loc && quoted) try { localStorage.setItem(LAST_PLACE, JSON.stringify({ ...loc, area: c.area.trim() })); } catch { /* storage is optional */ }
           onPlaced(r.token); return;
         }
         session.remove(ATTEMPT);
@@ -273,13 +278,12 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
                 </div>
               ) : (
                 <>
-                  <Button onClick={shareLocation} disabled={locState === 'busy'}><LocateFixed size={18} />{locState === 'busy' ? 'بنحسب المسافة…' : 'استعمل موقعي هسّا'}</Button>
-                  <Button variant="outline" onClick={() => openMap()} disabled={locState === 'busy'}><MapPin size={18} />حدّد المكان على الخريطة</Button>
-                  <div className="rounded-2xl bg-mustard/20 px-4 py-3 text-sm leading-relaxed">
-                    <p><b>إنت بالبيت؟</b> اكبس الزر الأول ووافق على الموقع.</p>
-                    <p><b>مكان ثاني؟</b> افتح الخريطة وحط الدبوس على البيت.</p>
-                    <p className="mt-1 text-soft">ما زبطت معك؟ اتصل فينا <a className="num font-bold underline" href={`tel:${contactPhone}`}>{contactPhone}</a></p>
-                  </div>
+                  <p className="font-bold">وين نوصّل الطلب؟</p>
+                  {lastPlace && <PlaceButton icon={<History size={24} />} title="نفس مكان آخر طلب" text={lastPlace.area} main onClick={() => place({ lat: lastPlace.lat, lng: lastPlace.lng })} disabled={locState === 'busy'} />}
+                  <PlaceButton icon={<LocateFixed size={24} />} title={locState === 'busy' ? 'لحظة، بندوّر على مكانك…' : 'أنا بمكان التوصيل هسّا'} text="بناخذ موقعك لحالنا. إذا سألك التلفون، اكبس «سماح»."
+                    main={!lastPlace} onClick={shareLocation} disabled={locState === 'busy'} />
+                  <PlaceButton icon={<MapPin size={24} />} title="أختار البيت من الخريطة" text="ابحث عن منطقتك أو اكبس على بيتك." onClick={() => openMap()} disabled={locState === 'busy'} />
+                  <p className="text-sm text-soft">ما زبطت معك؟ اتصل فينا <a className="num font-bold underline" href={`tel:${contactPhone}`}>{contactPhone}</a></p>
                 </>
               )}
               {placeError && !loc && <p className="text-sm font-semibold text-brand-deep" role="alert">{placeError}</p>}
@@ -400,11 +404,22 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         <div className="mx-auto flex max-w-lg flex-col gap-2">{alert}{submitButton}</div>
       </div>
       {mapAt && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-paper font-bold" role="status">عم نفتح الخريطة…</div>}>
-        <MapPicker start={mapAt} exact={mapAt.exact} contactPhone={contactPhone} onPick={p => void place(p)} onClose={() => setMapAt(null)} />
+        <MapPicker start={mapAt} exact={mapAt.exact} why={mapAt.why} known={known} contactPhone={contactPhone} onPick={p => void place(p)} onClose={() => setMapAt(null)} />
       </Suspense>}
       <PhoneCheck open={checking} phone={c.phone} contactPhone={contactPhone} guest={!!account && !samePhone} earn={earn} onClose={() => setChecking(false)}
         onVerified={device => { pass.current = { phone: normPhone(c.phone) ?? c.phone, device }; setChecking(false); setTimeout(submit, 0); }}
         onOpenOrder={showOpenOrder} />
     </div>
+  );
+}
+
+// a big choice with one line that says what will happen
+function PlaceButton({ icon, title, text, main, onClick, disabled }: { icon: React.ReactNode; title: string; text: string; main?: boolean; onClick: () => void; disabled: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+      className={cn('flex min-h-18 items-center gap-3 rounded-2xl border-2 px-4 py-3 text-start transition-transform active:scale-[0.99] disabled:opacity-60', main ? 'border-brand-deep bg-brand-deep text-white' : 'border-line bg-white')}>
+      <span className={cn('shrink-0', !main && 'text-brand-deep')}>{icon}</span>
+      <span className="min-w-0"><b className="block text-lg">{title}</b><span className={cn('block text-sm', main ? 'text-white/90' : 'text-soft')}>{text}</span></span>
+    </button>
   );
 }
