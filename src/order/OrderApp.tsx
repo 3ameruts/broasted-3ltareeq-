@@ -175,7 +175,7 @@ export default function OrderApp() {
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-6">
         <div className="min-w-0">
           <div className="px-4 pt-3 lg:px-0"><RecentOrderBar onOpen={token => go({ name: 'track', token })} onRepeat={setReorder} /><PointsCard loyalty={!!s.loyalty_enabled} rate={Number(s.loyalty_rate ?? 1)} onOpen={openAccount} />{lastOrder() && <InstallPrompt className="mb-4" />}</div>
-          <Hero slogan={store.content.brand.slogan} note={closedNote || `مفتوح للطلب لحد ${hourLabel(s.last_order_time)}`} open={!closedNote}
+          <Hero slogan={store.content.brand.slogan} note={closedNote || `متاح للطلب لحد ${hourLabel(s.last_order_time)}`} open={!closedNote}
             where={`${mode === 'pickup' ? 'استلام من' : 'توصيل من'} ${branch.name}`} onChange={() => setPickerOpen(true)} />
           <Menu categories={categories} unavailable={unavailable} onOpen={openItem} onQuickAdd={quickAdd} best={store.best} />
         </div>
