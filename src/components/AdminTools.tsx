@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { Content } from '../lib/types';
 
@@ -166,15 +165,16 @@ function Agents({ flash }: { flash: Flash }) {
     if (!name || !/^\S+@\S+\.\S+$/.test(email)) return flash('اكتب اسم وإيميل صحيح', true);
     setBusy(true);
     let note = '';
-    // a new account is made with its own throwaway client so the admin stays signed in
+    // a new account is made by the Edge Function «admin-agent» (no confirmation email); an existing one is left as it is
     if (form.password) {
       if (form.password.length < 8) { setBusy(false); return flash('كلمة السر لازم تكون 8 أحرف أو أكثر', true); }
-      const temp = createClient(import.meta.env.VITE_SUPABASE_URL || 'https://qzglmmkrnasgocuvtkut.supabase.co',
-        import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_crkSQ5p2ntixzGDK5WRx6Q_2LAfmZee',
-        { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'broasted-agent-signup' } });
-      const { error } = await temp.auth.signUp({ email, password: form.password });
-      if (error && !/already/i.test(error.message)) note = ` (ما قدرنا نعمل الحساب: ${error.message})`;
-      // the admin_add_agent call below confirms the email, so the agent can sign in straight away
+      const { data: made, error: bad } = await supabase.functions.invoke('admin-agent', { body: { email, password: form.password } });
+      const m = made as { ok: boolean; created?: boolean; error?: string } | null;
+      if (bad || !m?.ok) {
+        setBusy(false);
+        return flash(({ bad_email: 'الإيميل مش صحيح', weak_password: 'كلمة السر ضعيفة، اختار وحدة أصعب', bad_password: 'كلمة السر لازم تكون من 8 لـ 72 حرف', not_admin: 'لازم تكون داخل بحساب الإدارة' } as Record<string, string>)[m?.error ?? ''] ?? 'ما قدرنا نعمل الحساب، جرّب بعد شوي', true);
+      }
+      if (!m.created) note = ' (الحساب موجود من قبل، وكلمة السر ما تغيّرت)';
     }
     const { data, error } = await supabase.rpc('admin_add_agent', { p_email: email, p_name: name });
     setBusy(false);
