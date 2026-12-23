@@ -712,7 +712,7 @@ export const P18: React.FC = () => {
 
 // 19 — one letter: the «ع» of our name is a road, and every line shares it: ع الغدا، ع العشا، ع السهرة، ع الطريق. Type and road only, no food cut-outs
 const AIN = 'M925 548 C860 470 690 480 672 590 C660 672 740 712 880 700 C700 712 590 800 600 930 C612 1085 800 1140 965 1060';
-const AinRoad: React.FC<{ x?: number; y?: number; s?: number }> = ({ x = 0, y = 0, s = 1 }) => (
+const AinRoad: React.FC<{ x?: number; y?: number; s?: number; rim?: boolean }> = ({ x = 0, y = 0, s = 1, rim }) => (
   <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 5 }}>
     <defs>
       <filter id="asphalt" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" /><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  .9 0 0 0 -.42" /></filter>
@@ -721,6 +721,8 @@ const AinRoad: React.FC<{ x?: number; y?: number; s?: number }> = ({ x = 0, y = 
     </defs>
     <g fill="none" strokeLinecap="round" strokeLinejoin="round" transform={`translate(${x} ${y}) scale(${s})`}>
       <path d={AIN} stroke="rgba(50,0,3,.55)" strokeWidth={150} transform="translate(-10 52)" style={{ filter: 'blur(16px)' }} />
+      {/* a cream rim, so the dark road stands out on red */}
+      {rim && [28, 14, 0].map(d => <path key={d} d={AIN} stroke={C.cream} strokeWidth={176} transform={`translate(0 ${d})`} />)}
       {/* the slab's thickness */}
       {Array.from({ length: 28 }, (_, i) => <path key={i} d={AIN} stroke={i > 25 ? '#8a4d08' : '#c67a14'} strokeWidth={146} transform={`translate(0 ${28 - i})`} />)}
       <path d={AIN} stroke={C.mustard} strokeWidth={146} />
@@ -748,21 +750,21 @@ export const P19: React.FC = () => {
 };
 
 // 20 — the ع of post 19 as a question and its answer: «بروستد ع الغدا؟ العشا؟ السهرة؟» … «أكيد ع الطريق» gathers them all.
-// Cream ground so the dark road stands out; red is kept for the name and the answer. One right edge (70 px) for name, letter, answer and logo.
+// Red ground like the rest of the page. One right edge (70 px) for name, letter, answer and logo.
 export const P20: React.FC = () => (
-  <AbsoluteFill style={{ direction: 'rtl', overflow: 'hidden', background: `radial-gradient(80% 60% at 60% 45%, #fffdf7, ${C.cream} 60%, #fbe9c9)` }}>
-    <Line y={-4} size={350} font={F.fun} color={C.red} style={{ lineHeight: 1.1, textShadow: 'none' }}>بروستد</Line>
-    <AinRoad x={360} y={136} s={.63} />
+  <Stage glowY={42}>
+    <Line y={-4} size={350} font={F.fun} style={{ lineHeight: 1.1, textShadow: `0 12px 0 ${C.redDeep}` }}>بروستد</Line>
+    <AinRoad x={358} y={136} s={.62} rim />
     {['الغدا', 'العشا', 'السهرة'].map((w, i) => (
-      <div key={w} style={{ position: 'absolute', right: W - 648, top: 396 + i * 162, zIndex: 10, fontFamily: F.fun, fontSize: 160, lineHeight: 1, whiteSpace: 'nowrap', color: C.ink }}>{w}<span style={{ color: C.red, marginRight: 14 }}>؟</span></div>
+      <div key={w} style={{ position: 'absolute', right: W - 648, top: 396 + i * 162, zIndex: 10, fontFamily: F.fun, fontSize: 160, lineHeight: 1, whiteSpace: 'nowrap', color: '#fff', textShadow: `0 8px 0 ${C.redDeep}` }}>{w}<span style={{ color: C.mustard, marginRight: 14 }}>؟</span></div>
     ))}
     {/* the answer */}
-    <div style={{ position: 'absolute', left: 0, right: 0, top: 930, height: 236, zIndex: 12, background: `linear-gradient(${C.redHi}, ${C.red})`, borderTop: `10px solid ${C.mustard}`, borderBottom: `10px solid ${C.mustard}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <span style={{ fontFamily: F.fun, fontSize: 186, lineHeight: 1, marginTop: 14, whiteSpace: 'nowrap', color: '#fff' }}>أكيد <span style={{ color: C.mustard }}>ع الطريق</span></span>
+    <div style={{ position: 'absolute', left: 0, right: 0, top: 930, height: 236, zIndex: 12, background: C.mustard, boxShadow: `0 12px 0 ${C.redDeep}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={{ fontFamily: F.fun, fontSize: 186, lineHeight: 1, marginTop: 14, whiteSpace: 'nowrap', color: C.ink }}>أكيد <span style={{ color: C.red }}>ع الطريق</span></span>
     </div>
     <Logo y={1194} w={222} x={W - 70 - 222} />
-    <div dir="ltr" style={{ position: 'absolute', left: 70, top: 1194, height: 124, display: 'flex', alignItems: 'center', zIndex: 20, color: C.red, fontFamily: F.num, fontWeight: 700, fontSize: 48, whiteSpace: 'nowrap' }}>order.broasted3ltareeq.com</div>
-  </AbsoluteFill>
+    <div dir="ltr" style={{ position: 'absolute', left: 70, top: 1194, height: 124, display: 'flex', alignItems: 'center', zIndex: 20, color: '#fff', fontFamily: F.num, fontWeight: 700, fontSize: 48, whiteSpace: 'nowrap' }}>order.broasted3ltareeq.com</div>
+  </Stage>
 );
 
 export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20];
