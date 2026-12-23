@@ -9,6 +9,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/field';
 import { Sheet } from '../ui/drawer';
 import { cn } from '../ui/cn';
+import { deliveryQuote } from '../data';
 import { splitLine } from '../split';
 import { fixedSpice, spiceText, splitFor, type Spice, type SplitRules } from '../spice';
 import { SplitBadges } from '../ui/split-badges';
@@ -547,7 +548,7 @@ function OrderCard({ o, menu, rating, twins, userId, admin, branchName, tone, on
       </div>
       {o.type === 'delivery' && (o.delivery_fee != null
         ? <p className="-mt-2 text-sm">التوصيل{o.delivery_zone ? ` (${o.delivery_zone})` : ''}: <b className="num">{money(o.delivery_fee)}</b>{o.fee_set_by ? <span className="text-soft"> · عدّله {o.fee_set_by}</span> : null}</p>
-        : <p className="-mt-2 rounded-2xl bg-mustard/30 px-3 py-2 text-sm font-bold">⚠️ {o.delivery_range ? `${o.delivery_zone}: التوصيل من ${o.delivery_range.replace(' – ', ' لـ ')}، ثبّت السعر مع الزبون وسجّله تحت.` : 'منطقة مش بالقائمة: اتفق مع الزبون على سعر التوصيل وسجّله تحت.'}</p>)}
+        : <p className="-mt-2 rounded-2xl bg-mustard/30 px-3 py-2 text-sm font-bold">⚠️ {o.delivery_range ? `${o.delivery_zone}: التوصيل من ${o.delivery_range.replace(' – ', ' لـ ')}، ثبّت السعر مع الزبون وسجّله تحت.` : o.location ? 'سعر التوصيل لسا مش محسوب: اكبس «احسب المسافة» تحت واحفظه.' : 'منطقة مش بالقائمة: اتفق مع الزبون على سعر التوصيل وسجّله تحت.'}</p>)}
 
       {o.status === 'new' && !holder && (
         <Button size="lg" onClick={() => act(() => rpc('cc_claim', { p_order: o.id }), 'الطلب معك')} disabled={busy}><Headset size={20} /> استلمت الطلب</Button>
@@ -714,14 +715,25 @@ function EditOrder({ o, menu, onClose, onSaved }: { o: CcOrder; menu: MenuInfo; 
 // delivery fee: fill it in for an area that isn't on the list, or change it after talking to the customer
 function FeeEditor({ o, onSave }: { o: CcOrder; onSave: (fee: number) => void }) {
   const [v, setV] = useState(o.delivery_fee != null ? String(o.delivery_fee) : '');
+  const [calc, setCalc] = useState('');
   const n = Number(v);
+  // the fee by road distance from the order's place, when it was not worked out with the order
+  const byDistance = async () => {
+    setCalc('بنحسب…');
+    const q = await deliveryQuote(o.branch_id, { lat: Number(o.location!.lat), lng: Number(o.location!.lng) });
+    if (typeof q === 'object') { setV(String(q.fee)); setCalc(`${q.km.toFixed(1)} كم، احفظ السعر`); }
+    else setCalc(q === 'too_far' ? 'المكان أبعد من آخر شريحة بالأسعار' : 'ما قدرنا نحسب المسافة هسّا');
+  };
   const changed = v.trim() !== '' && n >= 0 && n <= 50 && n !== (o.delivery_fee != null ? Number(o.delivery_fee) : NaN);
   return (
+    <div className="flex flex-col gap-2">
     <div className="flex items-end gap-2">
       <label className="flex flex-1 flex-col gap-1.5 text-sm font-bold">سعر التوصيل
         <Input value={v} onChange={e => setV(e.target.value.replace(/[^\d.]/g, ''))} inputMode="decimal" dir="ltr" placeholder="0.75" />
       </label>
       <Button variant="outline" onClick={() => onSave(Math.round(n * 100) / 100)} disabled={!changed}>احفظ</Button>
+    </div>
+      {o.location && o.delivery_fee == null && <div className="flex items-center gap-3 text-sm"><Button variant="outline" onClick={byDistance} disabled={calc === 'بنحسب…'}>احسب المسافة</Button><span role="status">{calc}</span></div>}
     </div>
   );
 }

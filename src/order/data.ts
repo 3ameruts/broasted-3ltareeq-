@@ -15,7 +15,7 @@ export type Settings = {
   spice_split?: SplitRules;
   loyalty_enabled?: boolean; loyalty_rate?: number; remember_login?: boolean; distance_enabled?: boolean;
 };
-export type OrderBranch = { id: string; code: string; name: string; accepting: boolean; paused_until: string | null };
+export type OrderBranch = { id: string; code: string; name: string; accepting: boolean; paused_until: string | null; lat?: number | null; lng?: number | null };
 export type Unavailable = { branch_id: string; item_id: string; until: string | null };
 
 export type Zone = { id: number; branch_id: string; name: string; aliases: string[]; fee: number; fee_max?: number | null };
@@ -99,11 +99,11 @@ export type OrderPayload = {
 };
 export type CreateResult = { ok: true; token: string; number: number; subtotal: number; repeat?: boolean; delivery_fee?: number; reward?: string } | { ok: false; error: string; items?: string[]; number?: number; branch?: string; status?: string; points?: number };
 
-// delivery fee by road distance (Edge Function «delivery-quote»); any problem means the area prices are used instead
+// delivery fee by road distance (Edge Function «delivery-quote»); 'failed' = no answer from the service, the order can still be sent
 export type Quote = { id: string; km: number; fee: number };
-export async function deliveryQuote(branch_id: string, p: { lat: number; lng: number }): Promise<Quote | 'too_far' | 'failed'> {
+export async function deliveryQuote(branch_id: string, p: { lat: number; lng: number }, client = db): Promise<Quote | 'too_far' | 'failed'> {
   try {
-    const { data, error } = await db.functions.invoke('delivery-quote', { body: { branch_id, ...p } });
+    const { data, error } = await client.functions.invoke('delivery-quote', { body: { branch_id, ...p } });
     if (error) return 'failed';
     if (data?.ok) return { id: data.id, km: Number(data.km), fee: Number(data.fee) };
     return data?.error === 'too_far' ? 'too_far' : 'failed';

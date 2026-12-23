@@ -137,7 +137,7 @@ export default function OrderApp() {
 
   if (view.name === 'checkout' && cart.count > 0) return (
     <Shell store={store}>
-      <Checkout cart={cart} content={store.content} settings={s} unavailable={unavailable} branchId={branch.id} branchName={branch.name} mode={mode} onModeChange={setMode} contactPhone={s.phone} requireOtp={!!s.require_otp} zones={s.zones_enabled ? store.zones.filter(z => z.branch_id === branch.id) : []}
+      <Checkout cart={cart} content={store.content} settings={s} unavailable={unavailable} branchId={branch.id} branchName={branch.name} branchPoint={branch.lat != null && branch.lng != null ? { lat: Number(branch.lat), lng: Number(branch.lng) } : undefined} mode={mode} onModeChange={setMode} contactPhone={s.phone} requireOtp={!!s.require_otp} zones={s.zones_enabled ? store.zones.filter(z => z.branch_id === branch.id) : []}
         onBack={() => history.back()}
         onUnavailable={() => reloadAvailability().then(u => setStore(st => st && { ...st, unavailable: u }))}
         onPlaced={token => { cart.clear(); go({ name: 'track', token }, true); }} onTrack={token => go({ name: 'track', token })} />

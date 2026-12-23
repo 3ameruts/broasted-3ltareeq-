@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Banknote, Gift, LocateFixed, MapPin, Smartphone, Star } from 'lucide-react';
 import { spiceLabel, usePersisted, type Cart } from '../cart';
 import { createOrder, deliveryQuote, ERRORS, imgUrl, latestOrder, money, normPhone, rememberOrder, zoneFee, type OrderPayload, type Quote, type Settings, type Zone } from '../data';
@@ -15,16 +15,18 @@ import { position } from '../../lib/geo';
 import { session, uid } from '../ui/browser';
 
 type Customer = { name: string; phone: string; area: string; street: string; building: string; floor: string; landmark: string };
+const MapPicker = lazy(() => import('./MapPin'));
+const IRBID = { lat: 32.5400, lng: 35.8600 };
 const EMPTY: Customer = { name: '', phone: '', area: '', street: '', building: '', floor: '', landmark: '' };
 const ATTEMPT = 'broasted-order-attempt-v1';
 const phoneOk = (p: string) => /^07[789]\d{7}$/.test(p.replace(/\D/g, '').replace(/^(00962|962)/, '0').replace(/^7/, '07'));
 
 // Checkout: details, address (manual, location optional), pay at receipt. One idempotency key per attempt,
 // kept until the order is confirmed, so a double tap or a retry after a dropped connection never makes two orders.
-export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBack, onPlaced, onTrack, onUnavailable, contactPhone, requireOtp, zones = [], content, settings, unavailable }: {
+export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBack, onPlaced, onTrack, onUnavailable, contactPhone, requireOtp, zones = [], content, settings, unavailable, branchPoint = IRBID }: {
   cart: Cart; branchId: string; branchName: string; mode: Mode; onModeChange: (m: Mode) => void; onBack: () => void;
   onPlaced: (token: string) => void; onTrack: (token: string) => void; onUnavailable: (names: string[]) => void; contactPhone: string; requireOtp?: boolean;
-  zones?: Zone[]; content: Content; settings: Settings; unavailable: (itemId: string) => boolean;
+  zones?: Zone[]; content: Content; settings: Settings; unavailable: (itemId: string) => boolean; branchPoint?: { lat: number; lng: number };
 }) {
   const [c, setC] = usePersisted<Customer>('broasted-order-customer-v1', EMPTY);
   // signed in: the number and name come from the account, the login stands in for the WhatsApp code, and the points can be used
@@ -55,15 +57,16 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
   const pass = useRef<{ phone: string; device: string } | null>(null);
   const [openToken, setOpenToken] = useState<string | null>(null);
   // delivery area from the branch's list (fee shown now), or «منطقتي مش بالقائمة» (fee by phone)
-  const hasZones = mode === 'delivery' && zones.length > 0;
+  // by distance (switched on by the admin): the place is needed, and the old area prices are not used at all
+  const byDistance = mode === 'delivery' && !!settings.distance_enabled;
+  const hasZones = mode === 'delivery' && zones.length > 0 && !byDistance;
   const [zone, setZone] = useState<Zone | null>(() => zones.find(z => z.name === c.area) ?? null);
   const [notListed, setNotListed] = useState(false);
-  // by distance: the customer's place gives the fee, and the area is then just written in the address
-  const byDistance = mode === 'delivery' && !!settings.distance_enabled;
-  const [quote, setQuote] = useState<Quote | null>(null);
-  const [quoteNote, setQuoteNote] = useState('');
-  const quoted = byDistance ? quote : null;
-  const askArea = hasZones && !notListed && !quoted;
+  const [quote, setQuote] = useState<Quote | 'too_far' | 'failed' | null>(null);
+  const [mapAt, setMapAt] = useState<{ lat: number; lng: number; exact: boolean } | null>(null);
+  const [placeError, setPlaceError] = useState('');
+  const quoted = byDistance && quote && typeof quote === 'object' ? quote : null;
+  const askArea = hasZones && !notListed;
   const picked = askArea ? zone : null;
   const fee = quoted ? quoted.fee : picked && picked.fee_max == null ? picked.fee : null;  // a from–to area is confirmed by phone
   const total = cart.total + (fee ?? 0);
@@ -71,22 +74,23 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
   useEffect(() => { topRef.current?.scrollIntoView(); }, []);
   const set = (k: keyof Customer) => (e: React.ChangeEvent<HTMLInputElement>) => setC(p => ({ ...p, [k]: e.target.value }));
 
+  // price the place; the order can still go through when the service does not answer (the branch gets the place with it)
+  const place = async (p: { lat: number; lng: number }) => {
+    setMapAt(null); setPlaceError(''); setLocState('busy');
+    const q = await deliveryQuote(branchId, p);
+    setQuote(q); setLoc(p); setLocState('idle');
+  };
+  const openMap = (p?: { lat: number; lng: number }) => setMapAt(p ? { ...p, exact: false } : { ...branchPoint, exact: false });
   const shareLocation = () => {
     setLocState('busy');
-    setQuoteNote('');
-    position().then(async ({ lat, lng, accuracy }) => {
+    position().then(({ lat, lng, accuracy }) => {
       const p = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
-      if (byDistance) {
-        // a computer or a weak signal can be kilometres off: no price from that, and no wrong pin for the driver
-        if (accuracy > 200) { setLocState('idle'); setQuoteNote('موقعك مش واضح كفاية لحساب المسافة. شغّل الـ GPS وجرّب مرة ثانية، أو كمّل بمنطقتك.'); return; }
-        const q = await deliveryQuote(branchId, p);
-        if (typeof q === 'object') setQuote(q);
-        else setQuoteNote(q === 'too_far' ? 'موقعك بعيد عن حساب المسافة. كمّل بمنطقتك وبيطلعلك سعرها.' : 'ما قدرنا نحسب المسافة هسّا. كمّل بمنطقتك.');
-      }
-      setLoc(p); setLocState('idle');
-    }).catch(() => setLocState('error'));
+      if (!byDistance) { setLoc(p); setLocState('idle'); return; }
+      // a computer or a weak signal can be far off: the customer puts the pin on the right place
+      if (accuracy > 200) { setLocState('idle'); openMap(p); return; }
+      void place(p);
+    }, () => { if (byDistance) { setLocState('idle'); openMap(); } else setLocState('error'); });
   };
-  const dropLocation = () => { setLoc(null); setQuote(null); setQuoteNote(''); };
 
   const validate = () => {
     const e: typeof errors = {};
@@ -99,7 +103,9 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
       if (!c.building.trim()) e.building = 'اكتب رقم أو اسم البناية.';
     }
     setErrors(e);
-    const first = Object.keys(e)[0];
+    const noPlace = byDistance && (!loc || quote === 'too_far');
+    setPlaceError(byDistance && !loc ? 'حدّد مكان التوصيل عشان نحسب السعر.' : '');
+    const first = e.name || e.phone ? Object.keys(e)[0] : noPlace ? 'place' : Object.keys(e)[0];
     if (first) document.getElementById('f-' + first)?.focus();
     return !first;
   };
@@ -185,7 +191,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
             className={cn('h-11 rounded-xl font-bold transition-colors', mode === v ? 'bg-asphalt text-white' : 'text-ink')}>{l}</button>
         ))}
       </div>
-      <p className="-mt-3 text-sm text-soft">{mode === 'pickup' ? `من ${branchName}` : hasZones ? `التوصيل من ${branchName}.` : `التوصيل من ${branchName}. سعر التوصيل بيحددلك ياه الفرع لما يتصل يأكد.`}</p>
+      <p className="-mt-3 text-sm text-soft">{mode === 'pickup' ? `من ${branchName}` : byDistance ? `التوصيل من ${branchName}، والسعر حسب المسافة.` : hasZones ? `التوصيل من ${branchName}.` : `التوصيل من ${branchName}. سعر التوصيل بيحددلك ياه الفرع لما يتصل يأكد.`}</p>
 
       <section className="flex flex-col gap-4">
         <h2 className="text-lg font-bold">معلوماتك</h2>
@@ -247,27 +253,33 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
       {mode === 'delivery' && (
         <section className="flex flex-col gap-4">
           <h2 className="text-lg font-bold">عنوان التوصيل</h2>
-          {byDistance && (quoted ? (
-            <div className="flex flex-col gap-2 rounded-2xl border-2 border-brand-deep bg-white px-4 py-3" role="status">
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 font-bold"><MapPin size={18} className="text-brand-deep" /> المسافة <span className="num">{quoted.km.toFixed(1)}</span> كم</span>
-                <span className="text-sm">توصيل <b className="num">{money(quoted.fee)}</b> د.أ</span>
-              </div>
-              <p className="text-sm text-soft">السعر لمكانك هسّا. إذا التوصيل لمكان ثاني، اكبس «شيل الموقع» واختار المنطقة.</p>
-              <div className="flex gap-5 text-sm font-bold">
-                {loc && <a className="flex min-h-11 items-center underline" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`}>شوف الموقع على الخريطة</a>}
-                <button className="min-h-11 text-soft underline" onClick={dropLocation}>شيل الموقع</button>
-              </div>
+          {byDistance && (
+            <div id="f-place" tabIndex={-1} className="flex flex-col gap-2 outline-none">
+              {loc && locState !== 'busy' ? (
+                <div className={cn('flex flex-col gap-2 rounded-2xl border-2 bg-white px-4 py-3', quote === 'too_far' ? 'border-mustard' : 'border-brand-deep')} role="status">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2 font-bold"><MapPin size={18} className="text-brand-deep" />{quoted ? <>المسافة <span className="num">{quoted.km.toFixed(1)}</span> كم</> : quote === 'too_far' ? 'المكان بعيد عن هالفرع' : 'تم تحديد مكانك'}</span>
+                    {quoted && <span className="text-sm">توصيل <b className="num">{money(quoted.fee)}</b> د.أ</span>}
+                  </div>
+                  <p className="text-sm text-soft">{quoted ? 'السعر حسب مسافة الطريق من الفرع لمكانك.'
+                    : quote === 'too_far' ? <>ما بنوصل لهالمكان من {branchName}. جرّب فرع أقرب، أو اتصل فينا <a className="num font-bold underline" href={`tel:${contactPhone}`}>{contactPhone}</a></>
+                      : 'ما قدرنا نحسب المسافة هسّا. جرّب مرة ثانية، أو كمّل طلبك والسعر بيتحدد حسب المسافة.'}</p>
+                  <div className="flex flex-wrap gap-x-5 text-sm font-bold">
+                    <button className="min-h-11 underline" onClick={() => setMapAt({ ...loc, exact: true })}>عدّل المكان على الخريطة</button>
+                    {quote === 'failed' && <button className="min-h-11 underline" onClick={() => place(loc)}>احسب مرة ثانية</button>}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <Button onClick={shareLocation} disabled={locState === 'busy'}><LocateFixed size={18} />{locState === 'busy' ? 'بنحسب المسافة…' : 'استعمل موقعي هسّا'}</Button>
+                  <Button variant="outline" onClick={() => openMap()} disabled={locState === 'busy'}><MapPin size={18} />حدّد المكان على الخريطة</Button>
+                  <p className="text-sm text-soft">سعر التوصيل بينحسب حسب المسافة، فلازم نعرف وين نوصلك.</p>
+                </>
+              )}
+              {placeError && !loc && <p className="text-sm font-semibold text-brand-deep" role="alert">{placeError}</p>}
             </div>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Button variant="outline" onClick={shareLocation} disabled={locState === 'busy'}>
-                <LocateFixed size={18} />{locState === 'busy' ? 'بنحسب المسافة…' : 'احسب التوصيل من موقعي'}
-              </Button>
-              <p className="text-sm text-soft" role="status">{quoteNote || (locState === 'error' ? 'ما قدرنا ناخذ موقعك. كمّل بمنطقتك.' : 'أو اختار منطقتك من تحت.')}</p>
-            </div>
-          ))}
-          {hasZones && !quoted && (
+          )}
+          {hasZones && (
             <button onClick={() => { setNotListed(!notListed); setZone(null); setC(p => ({ ...p, area: '' })); setErrors(e => ({ ...e, area: undefined })); }}
               className={cn('flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 px-4 font-bold', notListed ? 'border-brand-deep bg-brand/5 text-brand-deep' : 'border-line bg-white')}>
               {notListed ? '← رجوع لقائمة المناطق' : 'منطقتي مش بالقائمة'}
@@ -284,7 +296,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
               <Field id="f-area" label="المنطقة أو الحي" error={errors.area}>
                 <Input id="f-area" autoComplete="address-level3" value={c.area} onChange={set('area')} invalid={!!errors.area} maxLength={80} />
               </Field>
-              {hasZones && !quoted && <p className="-mt-2 rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-semibold">سعر التوصيل لمنطقتك بيحكيلك ياه الكول سنتر لما يتصل يأكّد الطلب.</p>}
+              {hasZones && <p className="-mt-2 rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-semibold">سعر التوصيل لمنطقتك بيحكيلك ياه الكول سنتر لما يتصل يأكّد الطلب.</p>}
             </>
           )}
           <Field id="f-street" label="الشارع" error={errors.street}>
@@ -367,7 +379,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         <div className={cn('flex justify-between font-bold', fee === null ? 'mt-3 border-t border-line pt-3' : 'mt-1')}>
           <span>المجموع</span><span className="num">{money(total)} د.أ</span>
         </div>
-        {mode === 'delivery' && fee === null && <p className="mt-1 text-sm text-soft">{picked ? `+ التوصيل (${picked.name}) ${zoneFee(picked)} د.أ، بيتم تأكيده بالاتصال` : '+ التوصيل بيتحدد بالاتصال'}</p>}
+        {mode === 'delivery' && fee === null && <p className="mt-1 text-sm text-soft">{picked ? `+ التوصيل (${picked.name}) ${zoneFee(picked)} د.أ، بيتم تأكيده بالاتصال` : !byDistance ? '+ التوصيل بيتحدد بالاتصال' : loc ? '+ التوصيل حسب المسافة' : '+ التوصيل، حدّد مكانك وبيطلعلك سعره'}</p>}
         {earn > 0 && (
           <p className="mt-3 flex items-center gap-2 rounded-xl bg-mustard/20 px-3 py-2 text-sm font-semibold">
             <Star size={16} className="shrink-0 fill-mustard text-mustard" />
@@ -381,6 +393,9 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
       <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 pt-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-lg flex-col gap-2">{alert}{submitButton}</div>
       </div>
+      {mapAt && <Suspense fallback={<div className="fixed inset-0 z-50 grid place-items-center bg-paper font-bold" role="status">عم نفتح الخريطة…</div>}>
+        <MapPicker start={mapAt} exact={mapAt.exact} contactPhone={contactPhone} onPick={p => void place(p)} onClose={() => setMapAt(null)} />
+      </Suspense>}
       <PhoneCheck open={checking} phone={c.phone} contactPhone={contactPhone} earn={earn} onClose={() => setChecking(false)}
         onVerified={device => { pass.current = { phone: normPhone(c.phone) ?? c.phone, device }; setChecking(false); setTimeout(submit, 0); }}
         onOpenOrder={showOpenOrder} />

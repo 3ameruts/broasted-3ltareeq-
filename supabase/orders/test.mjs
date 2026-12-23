@@ -581,4 +581,20 @@ ok('an old quote is not used', (await o30({ quote_id: f1.id })).row.delivery_fee
 await db.exec(`update public.delivery_quotes set created_at = now() - interval '3 days'`); await start('b1', 32.53, 35.86, 'late');
 ok('places are deleted after two days', (await db.query('select count(*)::int n from public.delivery_quotes')).rows[0].n === 1);
 ok('the admin saves tiers; wrong ones are refused', !(await BOSS(`update public.order_settings set distance_tiers = '[{"km":2,"fee":1},{"km":4,"fee":2}]' where id = 1`)).error && !!(await BOSS(`update public.order_settings set distance_tiers = '[{"km":4,"fee":1},{"km":2,"fee":2}]' where id = 1`)).error && !!(await BOSS(`update public.order_settings set distance_tiers = '[]' where id = 1`)).error);
+// ── everything by distance (31-distance-only.sql) ──
+await db.exec(`update public.order_settings set distance_tiers = default where id = 1`);
+for (let i = 0; i < 2; i++) await db.exec(readFileSync(dir + '/31-distance-only.sql', 'utf8'));
+const f31 = (await db.query(`select m, public.distance_fee(m) f from unnest(array[1000,1250,3039,10179,10180,21600,21610]) m order by m`)).rows.map(x => x.f === null ? null : Number(x.f));
+ok('tiers go on to 8 JD', JSON.stringify(f31) === JSON.stringify([1, 1.25, 1.5, 4, 4.25, 8, null]), JSON.stringify(f31));
+ok('the old area price is not used while distance is on', (await o30({ zone_id: z30 })).row.delivery_fee === null);
+const q31 = await start('b1', 32.53, 35.86, 'n31'); const f1b = q31.ask ? await finish(q31.ask, 2810) : q31;
+ok('…the distance price is', Number((await o30({ quote_id: f1b.id, zone_id: z30 })).row.delivery_fee) === 1.5);
+await db.exec(`update public.order_settings set distance_enabled = false`);
+ok('switched off: the area price is back', Number((await o30({ zone_id: z30 })).row.delivery_fee) === 2.5);
+await db.exec(`update public.order_settings set distance_enabled = true, distance_tiers = '[{"km":2,"fee":1}]'`);
+await db.exec(readFileSync(dir + '/31-distance-only.sql', 'utf8'));
+ok('tiers changed by the admin are kept', (await db.query('select jsonb_array_length(distance_tiers) n from public.order_settings')).rows[0].n === 1);
+await db.exec(`update public.order_settings set distance_tiers = '[{"km":5,"fee":1}]'`);
+for (let i = 0; i < 40; i++) await start('b1', 32.53, 35.86, 'shared');
+ok('40 customers behind one address still get prices', (await start('b1', 32.53, 35.86, 'shared')).ok);
 console.log(`\n${r.filter(Boolean).length}/${r.length} passed`);
