@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, Img, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Img, random, useVideoConfig } from 'remotion';
 import { Phone, PW, PH } from './devices';
 import { Abs, Arrow, Box, Burst, Check, Flame, img, Line, Logo, Pic, Pill, Rays, Spark, Squiggle, Stage } from './kit';
 import { C, F, W } from './theme';
@@ -747,5 +747,70 @@ export const P19: React.FC = () => {
   );
 };
 
-export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19];
+// 20 — the ع of post 19 with its twist: the letter is a golden crispy crust (procedural: bumps + noise lit from the top left) and the road runs over it
+const AIN_PTS = (() => {
+  const n = AIN.match(/-?\d+(\.\d+)?/g)!.map(Number), out: [number, number][] = [];
+  for (let i = 2; i + 5 < n.length; i += 6) {
+    const [x0, y0, x1, y1, x2, y2, x3, y3] = [n[i - 2], n[i - 1], ...n.slice(i, i + 6)];
+    for (let k = 0; k < 14; k++) { const t = k / 14, u = 1 - t; out.push([u ** 3 * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t ** 3 * x3, u ** 3 * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t ** 3 * y3]); }
+  }
+  return [...out, [965, 1060] as [number, number]];
+})();
+const BUMPS = AIN_PTS.flatMap(([x, y], i) => Array.from({ length: 5 }, (_, k) => {
+  const a = random(`ca${i}-${k}`) * Math.PI * 2, d = 46 + random(`cd${i}-${k}`) * 24;
+  return { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, r: 16 + random(`cr${i}-${k}`) * 17 };
+})).filter(c => Math.hypot((c.x - 815) / 1.9, c.y - 606) > 26 + c.r && Math.hypot(c.x - 925, c.y - 632) > 22 + c.r); // keep the eye of the letter open
+const Crust: React.FC = () => <>
+  <path d={AIN} fill="none" stroke="#000" strokeWidth={122} strokeLinecap="round" strokeLinejoin="round" />
+  {BUMPS.map((c, i) => <circle key={i} cx={c.x} cy={c.y} r={c.r} />)}
+</>;
+export const P20: React.FC = () => {
+  const word: React.CSSProperties = { position: 'absolute', right: W - 470, zIndex: 10, fontFamily: F.fun, lineHeight: 1, whiteSpace: 'nowrap' };
+  return (
+    <Stage glowY={60} tone="night">
+      <div style={{ position: 'absolute', left: 380, top: 380, width: 860, height: 860, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,150,40,.5), transparent 65%)' }} />
+      <Line y={-22} size={376} font={F.fun} style={{ lineHeight: 1.1, textShadow: `0 14px 0 ${C.redDeep}` }}>بروستد</Line>
+      <svg width={W} height={1350} style={{ position: 'absolute', left: 0, top: 0, zIndex: 5 }}>
+        <defs>
+          <filter id="crust" filterUnits="userSpaceOnUse" x={440} y={380} width={640} height={840} colorInterpolationFilters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="4" seed="11" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G" result="shape" />
+            <feGaussianBlur in="shape" stdDeviation="13" result="puff" />
+            <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.5 0 0 0 -.3" result="rough0" />
+            <feGaussianBlur in="rough0" stdDeviation="1.6" result="rough" />
+            <feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="5" result="c" />
+            <feColorMatrix in="c" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.6 0 0 0 -.35" result="crumb" />
+            <feComposite in="rough" in2="crumb" operator="arithmetic" k1="0" k2="1" k3=".17" k4="0" result="skin" />
+            <feComposite in="puff" in2="skin" operator="arithmetic" k1="0" k2=".55" k3=".42" k4="0" result="height" />
+            <feDiffuseLighting in="height" surfaceScale="17" diffuseConstant="1.05" lightingColor="#fff" result="lit"><feDistantLight azimuth="235" elevation="48" /></feDiffuseLighting>
+            {/* light level → fried colours: deep brown in the creases, gold, then pale crisp edges */}
+            <feComponentTransfer in="lit" result="gold">
+              <feFuncR type="table" tableValues=".36 .52 .70 .85 .94 .99" /><feFuncG type="table" tableValues=".11 .20 .33 .47 .60 .76" /><feFuncB type="table" tableValues=".04 .06 .09 .14 .21 .34" />
+            </feComponentTransfer>
+            <feSpecularLighting in="height" surfaceScale="12" specularConstant=".22" specularExponent="14" lightingColor="#fff3d0" result="spec"><feDistantLight azimuth="235" elevation="52" /></feSpecularLighting>
+            <feComposite in="gold" in2="spec" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0" result="sum" />
+            <feComposite in="sum" in2="shape" operator="in" />
+          </filter>
+        </defs>
+        <g transform="translate(-14 4)">
+          <g transform="translate(-14 40)" opacity=".6" style={{ filter: 'blur(22px)' }}><Crust /></g>
+          <g filter="url(#crust)"><Crust /></g>
+          <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={AIN} stroke="rgba(70,25,0,.55)" strokeWidth={76} style={{ filter: 'blur(5px)' }} />
+            <path d={AIN} stroke={C.mustard} strokeWidth={66} />
+            <path d={AIN} stroke="#2a2427" strokeWidth={55} />
+            <path d="M925 548 C860 470 690 480 672 590 C660 672 740 712 880 700" stroke="#fff" strokeWidth={7} strokeDasharray="28 27" />
+            <path d="M735 752 C650 795 594 850 600 930 C612 1085 800 1140 965 1060" stroke="#fff" strokeWidth={7} strokeDasharray="28 27" />
+          </g>
+        </g>
+      </svg>
+      {['الغدا', 'العشا', 'السهرة'].map((w, i) => <div key={w} style={{ ...word, top: 425 + i * 168, fontSize: 142, color: '#fff', textShadow: `0 7px 0 ${C.redDeep}` }}>{w}</div>)}
+      <div style={{ ...word, top: 940, fontSize: 176, color: C.mustard, textShadow: `0 10px 0 ${C.redDeep}` }}>الطريق</div>
+      <Logo y={1212} w={188} x={W - 60 - 188} />
+      <div dir="ltr" style={{ position: 'absolute', left: 60, top: 1230, zIndex: 20, background: '#fff', color: C.red, borderRadius: 60, padding: '10px 38px 14px', fontFamily: F.num, fontWeight: 700, fontSize: 44, whiteSpace: 'nowrap' }}>order.broasted3ltareeq.com</div>
+    </Stage>
+  );
+};
+
+export const POSTS = [P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20];
 export const Blank: React.FC = () => <AbsoluteFill />;
