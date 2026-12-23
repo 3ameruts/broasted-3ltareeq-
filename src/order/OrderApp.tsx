@@ -9,6 +9,7 @@ import { OPEN_ACCOUNT, openAccount } from './account';
 import { fixedSpice, splitFor } from './spice';
 import { BranchPicker, type Mode } from './screens/BranchPicker';
 import { BranchChip, Menu } from './screens/Menu';
+import { hasToy, toyNote } from './toys';
 import { ItemSheet } from './screens/ItemSheet';
 import { CartPanel, CartSheet } from './screens/CartSheet';
 import { Checkout } from './screens/Checkout';
@@ -164,7 +165,7 @@ export default function OrderApp() {
   const askSpice = (item: Item, cat: Category) => spiceCat(cat) && !fixed(item, cat);
   const quickAdd = (item: Item, cat: Category) => {
     if (!canOrder) return toast(closedNote);
-    if (askSpice(item, cat)) return setSheet({ item, cat });  // hot or regular has to be chosen first
+    if (askSpice(item, cat) || hasToy(item)) return setSheet({ item, cat });  // hot or regular, or who the toy is for, has to be chosen first
     cart.add({ item_id: item.id, name: item.name, price: item.price, image: item.image || cat.image, qty: 1, options: [], note: '', spice: fixed(item, cat) ?? undefined });
     toast.success(`تمت إضافة ${item.name}`, { duration: 1500 });
   };
@@ -200,9 +201,12 @@ export default function OrderApp() {
       <ItemSheet item={sheet?.item ?? null} category={sheet?.cat ?? null}
         addons={sheet ? addonsFor(sheet.cat, store.content, s) : { sauces: [], cheese: null }} unavailable={unavailable}
         onClose={() => setSheet(null)} askSpice={!!sheet && askSpice(sheet.item, sheet.cat)} fixedSpice={sheet ? fixed(sheet.item, sheet.cat) : null} split={sheet ? splitFor(s.spice_split, sheet.cat.id, sheet.item.name) : null}
-        onAdd={(qty, options, note, spice, hot) => {
+        onAdd={(qty, options, note, spice, hot, toys) => {
           if (!sheet) return;
-          cart.add({ item_id: sheet.item.id, name: sheet.item.name, price: sheet.item.price, image: sheet.item.image || sheet.cat.image, qty, options, note: note.trim(), spice: fixed(sheet.item, sheet.cat) ?? spice, hot });
+          const line = { item_id: sheet.item.id, name: sheet.item.name, price: sheet.item.price, image: sheet.item.image || sheet.cat.image, options, spice: fixed(sheet.item, sheet.cat) ?? spice, hot };
+          // boys' and girls' toys are two lines, so changing a quantity in the cart keeps the toys right
+          if (toys) (['boy', 'girl'] as const).forEach(k => toys[k] > 0 && cart.add({ ...line, qty: toys[k], note: toyNote(k, note) }));
+          else cart.add({ ...line, qty, note: note.trim() });
           toast.success(`تمت إضافة ${sheet.item.name}`, { duration: 1500 });
           setSheet(null);
         }} />

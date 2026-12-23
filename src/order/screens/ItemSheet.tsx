@@ -9,13 +9,15 @@ import { Button } from '../ui/button';
 import { Textarea } from '../ui/field';
 import { Stepper } from '../ui/stepper';
 import { cn } from '../ui/cn';
+import { hasToy, TOY_NOTE_MAX, type Toys } from '../toys';
+import { ToyPicker } from './ToyPicker';
 
 export type Addons = { sauces: Item[]; cheese: Item | null };
 
 // Item details: hot or regular (or split for big meals), sauces (each +price), cheese slice for sandwiches, a note and the quantity
 export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd, askSpice, fixedSpice, split }: {
   item: Item | null; category: Category | null; addons: Addons; unavailable: (id: string) => boolean;
-  onClose: () => void; onAdd: (qty: number, options: CartOption[], note: string, spice?: Spice, hot?: number) => void; askSpice?: boolean; fixedSpice?: 'regular' | 'hot' | null;
+  onClose: () => void; onAdd: (qty: number, options: CartOption[], note: string, spice?: Spice, hot?: number, toys?: Toys) => void; askSpice?: boolean; fixedSpice?: 'regular' | 'hot' | null;
   split?: { pieces: number; step: number } | null;
 }) {
   const [qty, setQty] = useState(1);
@@ -24,7 +26,12 @@ export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd,
   const [spice, setSpice] = useState<Spice | null>(null);
   const [needSpice, setNeedSpice] = useState(false);
   const [hot, setHot] = useState(0);
-  useEffect(() => { if (item) { setQty(1); setPicked({}); setNote(''); setSpice(null); setNeedSpice(false); setHot(0); } }, [item]);
+  const [boys, setBoys] = useState<number | null>(null); // kids' meals: how many of the toys are for boys
+  const [needToy, setNeedToy] = useState(false);
+  const toy = !!item && hasToy(item);
+  // changing the quantity keeps «all boys» / «all girls», and a mix stays a mix as far as it fits
+  const changeQty = (n: number) => { setBoys(b => (b === null ? null : b === qty ? n : Math.min(b, n))); setQty(n); };
+  useEffect(() => { if (item) { setQty(1); setPicked({}); setNote(''); setSpice(null); setNeedSpice(false); setHot(0); setBoys(null); setNeedToy(false); } }, [item]);
   // a split starts at half (rounded to the step), so 12 broasted → 8 hot + 4 regular is one tap away
   const startSplit = () => { if (!split) return; setSpice('mixed'); setNeedSpice(false); setHot(h => h || Math.max(split.step, Math.round(split.pieces / 2 / split.step) * split.step)); };
 
@@ -38,10 +45,11 @@ export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd,
     <Sheet open={!!item} onOpenChange={o => !o && onClose()} title={item?.name ?? ''}
       footer={item && (
         <div className="flex items-center gap-3">
-          <Stepper value={qty} onChange={setQty} label="الكمية" />
+          <Stepper value={qty} onChange={changeQty} label="الكمية" />
           <Button size="lg" className="flex-1 justify-between whitespace-nowrap" onClick={() => {
             if (askSpice && !spice) { setNeedSpice(true); document.getElementById('spice-choice')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-            onAdd(qty, options, note, askSpice ? spice! : undefined, askSpice && spice === 'mixed' ? hot : undefined);
+            if (toy && boys === null) { setNeedToy(true); document.getElementById('toy-choice')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+            onAdd(qty, options, note, askSpice ? spice! : undefined, askSpice && spice === 'mixed' ? hot : undefined, toy && boys !== null ? { boy: boys, girl: qty - boys } : undefined);
           }}>
             <span>أضف للسلة</span><span className="num">{money(unit * qty)}</span>
           </Button>
@@ -79,6 +87,7 @@ export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd,
               {split && spice === 'mixed' && <SplitPicker pieces={split.pieces} step={split.step} hot={hot} onChange={setHot} perMeal={qty > 1} />}
             </div>
           )}
+          {toy && <ToyPicker qty={qty} boys={boys} need={needToy} onChange={b => { setBoys(b); setNeedToy(false); }} />}
           {addons.cheese && (
             <OptionGroup title="زيادة على الساندويش">
               <OptionRow item={addons.cheese} on={!!picked[addons.cheese.id]} disabled={unavailable(addons.cheese.id)} onToggle={() => toggle(addons.cheese!.id)} />
@@ -92,7 +101,7 @@ export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd,
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="item-note" className="text-sm font-bold">ملاحظة <span className="font-normal text-soft">(اختياري)</span></label>
-            <Textarea id="item-note" maxLength={120} value={note} onChange={e => setNote(e.target.value)} placeholder="مثلاً: بدون مخلل" />
+            <Textarea id="item-note" maxLength={toy ? TOY_NOTE_MAX : 120} value={note} onChange={e => setNote(e.target.value)} placeholder="مثلاً: بدون مخلل" />
           </div>
         </div>
       )}
