@@ -13,7 +13,7 @@ export type Settings = {
   cliq_alias: string | null; cliq_name: string | null;
   sauce_category: string; cheese_item_id: string | null; cheese_category: string; require_otp?: boolean; zones_enabled?: boolean; keep_days?: number; spice_categories?: string[];
   spice_split?: SplitRules;
-  loyalty_enabled?: boolean; loyalty_rate?: number; remember_login?: boolean; distance_enabled?: boolean;
+  loyalty_enabled?: boolean; loyalty_rate?: number; remember_login?: boolean; distance_enabled?: boolean; short_address?: boolean;
 };
 export type OrderBranch = { id: string; code: string; name: string; accepting: boolean; paused_until: string | null; lat?: number | null; lng?: number | null };
 export type Unavailable = { branch_id: string; item_id: string; until: string | null };

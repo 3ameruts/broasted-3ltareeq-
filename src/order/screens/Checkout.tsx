@@ -62,6 +62,8 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
   const hasZones = mode === 'delivery' && zones.length > 0 && !byDistance;
   const [zone, setZone] = useState<Zone | null>(() => zones.find(z => z.name === c.area) ?? null);
   const [notListed, setNotListed] = useState(false);
+  // with the place on the map, only the area has to be written
+  const shortAddress = byDistance && !!settings.short_address;
   const [quote, setQuote] = useState<Quote | 'too_far' | 'failed' | null>(null);
   const [mapAt, setMapAt] = useState<{ lat: number; lng: number; exact: boolean } | null>(null);
   const [placeError, setPlaceError] = useState('');
@@ -99,8 +101,8 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
     if (mode === 'delivery') {
       if (askArea) { if (!zone) e.area = 'اختار منطقتك من القائمة، أو اكبس «منطقتي مش بالقائمة».'; }
       else if (!c.area.trim()) e.area = 'اكتب المنطقة أو الحي.';
-      if (!c.street.trim()) e.street = 'اكتب الشارع.';
-      if (!c.building.trim()) e.building = 'اكتب رقم أو اسم البناية.';
+      if (!shortAddress && !c.street.trim()) e.street = 'اكتب الشارع.';
+      if (!shortAddress && !c.building.trim()) e.building = 'اكتب رقم أو اسم البناية.';
     }
     setErrors(e);
     const noPlace = byDistance && (!loc || quote === 'too_far');
@@ -273,7 +275,11 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
                 <>
                   <Button onClick={shareLocation} disabled={locState === 'busy'}><LocateFixed size={18} />{locState === 'busy' ? 'بنحسب المسافة…' : 'استعمل موقعي هسّا'}</Button>
                   <Button variant="outline" onClick={() => openMap()} disabled={locState === 'busy'}><MapPin size={18} />حدّد المكان على الخريطة</Button>
-                  <p className="text-sm text-soft">سعر التوصيل بينحسب حسب المسافة، فلازم نعرف وين نوصلك.</p>
+                  <div className="rounded-2xl bg-mustard/20 px-4 py-3 text-sm leading-relaxed">
+                    <p><b>إنت بالبيت؟</b> اكبس الزر الأول ووافق على الموقع.</p>
+                    <p><b>مكان ثاني؟</b> افتح الخريطة وحط الدبوس على البيت.</p>
+                    <p className="mt-1 text-soft">ما زبطت معك؟ اتصل فينا <a className="num font-bold underline" href={`tel:${contactPhone}`}>{contactPhone}</a></p>
+                  </div>
                 </>
               )}
               {placeError && !loc && <p className="text-sm font-semibold text-brand-deep" role="alert">{placeError}</p>}
@@ -299,11 +305,11 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
               {hasZones && <p className="-mt-2 rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-semibold">سعر التوصيل لمنطقتك بيحكيلك ياه الكول سنتر لما يتصل يأكّد الطلب.</p>}
             </>
           )}
-          <Field id="f-street" label="الشارع" error={errors.street}>
+          <Field id="f-street" label="الشارع" optional={shortAddress} error={errors.street}>
             <Input id="f-street" autoComplete="address-line1" value={c.street} onChange={set('street')} invalid={!!errors.street} maxLength={80} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field id="f-building" label="البناية" error={errors.building}>
+            <Field id="f-building" label="البناية" optional={shortAddress} error={errors.building}>
               <Input id="f-building" value={c.building} onChange={set('building')} invalid={!!errors.building} maxLength={60} />
             </Field>
             <Field id="f-floor" label="الطابق والشقة" optional>

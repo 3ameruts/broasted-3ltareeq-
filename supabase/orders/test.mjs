@@ -597,4 +597,11 @@ ok('tiers changed by the admin are kept', (await db.query('select jsonb_array_le
 await db.exec(`update public.order_settings set distance_tiers = '[{"km":5,"fee":1}]'`);
 for (let i = 0; i < 40; i++) await start('b1', 32.53, 35.86, 'shared');
 ok('40 customers behind one address still get prices', (await start('b1', 32.53, 35.86, 'shared')).ok);
+// ── short address (32-short-address.sql) ──
+const a32 = { area: 'ايدون' };
+ok('before file 32 the street is needed', (await o30({ address: a32 })).res.error === 'bad_address');
+for (let i = 0; i < 2; i++) await db.exec(readFileSync(dir + '/32-short-address.sql', 'utf8'));
+ok('with a place, the area is enough', (await o30({ address: a32 })).res.ok);
+ok('the area is still needed', (await o30({ address: { street: 'ش', building: '1' } })).res.error === 'bad_address');
+ok('without a real place, street and building are still needed', (await o30({ address: a32, location: null })).res.error === 'bad_address' && (await o30({ address: a32, location: { lat: 'x' } })).res.error === 'bad_address' && (await o30({ address: a32, location: {} })).res.error === 'bad_address');
 console.log(`\n${r.filter(Boolean).length}/${r.length} passed`);
