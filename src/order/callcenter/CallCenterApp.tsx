@@ -283,7 +283,7 @@ function Board({ userId, name, admin }: { userId: string; name: string; admin: b
       )}
       {view === 'orders' && found ? (
         <main className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-4">
-          <p className="font-bold">{found.length ? `لقينا ${found.length} طلب${found.length === 30 ? ' (آخر 30)' : ''}:` : 'ما لقينا ولا طلب. الطلبات الأقدم من مدة الاحتفاظ بتنحذف.'}</p>
+          <p className="font-bold">{found.length ? `لقينا ${found.length} طلب${found.length === 30 ? ' (آخر 30)' : ''}:` : 'ما لقينا ولا طلب. الطلبات الأقدم من مدة الاحتفاظ بيتم حذفها.'}</p>
           <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">{found.filter(o => filter === 'all' || o.branch_id === filter).map(card)}</div>
         </main>
       ) : view === 'menu' ? <Availability branches={branches} filter={filter} branchName={branchName} tone={tone} /> : <>
@@ -706,7 +706,7 @@ function EditOrder({ o, menu, onClose, onSaved }: { o: CcOrder; menu: MenuInfo; 
             </button>
           ))}
         </div>
-        <p className="text-xs text-soft">السعر النهائي بينحسب من المنيو لما تحفظ. لا تنسى تعدّله على الـ POS كمان.</p>
+        <p className="text-xs text-soft">السعر النهائي بيطلع من المنيو لما تحفظ. لا تنسى تعدّله على الـ POS كمان.</p>
       </div>
     </Sheet>
   );

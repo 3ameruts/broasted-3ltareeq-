@@ -157,7 +157,7 @@ function AccountBody({ me, imageFor, canUse, onUsed }: { me: Me; imageFor?: Imag
               {!me.rewards.length && <p className="rounded-2xl bg-white px-4 py-3 text-sm text-soft shadow-[0_0_0_2px_var(--color-line)]">المكافآت جاية قريباً. نقاطك محفوظة لحد ما تنزل.</p>}
               {[...me.rewards].sort((a, b) => a.points - b.points).map(r => (
                 <RewardRow key={r.id} r={r} points={me.points} image={imageFor?.(r.item_id)} picked={picked === r.id} canUse={canUse}
-                  onUse={() => { pickReward(r.id); toast.success(`تم اختيار ${r.title}. بتنضاف لطلبك الجاي ببلاش`, { duration: 3000 }); onUsed(); }}
+                  onUse={() => { pickReward(r.id); toast.success(`تم اختيار ${r.title}. بتوصلك ببلاش مع طلبك الجاي`, { duration: 3000 }); onUsed(); }}
                   onCancel={() => pickReward(null)} />
               ))}
               <HowItWorks me={me} />
@@ -200,8 +200,8 @@ function RewardRow({ r, points, image, picked, canUse, onUse, onCancel }: { r: R
 function HowItWorks({ me }: { me: Me }) {
   const steps = [
     ['اطلب', `كل دينار من سعر الأكل = ${me.rate === 1 ? 'نقطة' : `${fmt(me.rate)} ${pts(me.rate)}`}`],
-    ['اجمع', 'النقاط بتنضاف لما تستلم طلبك'],
-    ['كُل ببلاش', 'اختار مكافأتك وبتنضاف لطلبك الجاي'],
+    ['اجمع', 'النقاط بتوصل لرصيدك لما تستلم طلبك'],
+    ['كُل ببلاش', 'اختار مكافأتك وبتوصلك مع طلبك الجاي'],
   ];
   return (
     <details className="group rounded-3xl bg-white p-4 shadow-[0_0_0_2px_var(--color-line)]">
@@ -214,7 +214,7 @@ function HowItWorks({ me }: { me: Me }) {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-xs text-soft">مكافأة وحدة بكل طلب، ومعها أكل بالطلب.{me.expiry_days ? ` النقاط بتضل صالحة ${me.expiry_days} يوم من آخر طلب.` : ''} إذا انلغى طلب فيه مكافأة، نقاطها بترجعلك.</p>
+      <p className="mt-3 text-xs text-soft">مكافأة وحدة بكل طلب، ومعها أكل بالطلب.{me.expiry_days ? ` النقاط بتضل صالحة ${me.expiry_days} يوم من آخر طلب.` : ''} إذا تم إلغاء طلب فيه مكافأة، نقاطها بترجعلك.</p>
     </details>
   );
 }
@@ -280,7 +280,7 @@ function AccountSettings({ me }: { me: Me }) {
           <button className="flex items-center justify-center gap-1 text-sm font-bold text-soft" onClick={() => setConfirmDelete(true)}><Trash2 size={14} /> احذف حسابي</button>
         ) : (
           <div className="flex flex-col gap-2 rounded-2xl bg-brand/5 p-3" role="alert">
-            <p className="text-sm font-bold text-brand-deep">متأكد؟ رح تنمسح نقاطك ({fmt(me.points)}) واسمك، وما بترجع.</p>
+            <p className="text-sm font-bold text-brand-deep">متأكد؟ رح يتم مسح نقاطك ({fmt(me.points)}) واسمك، وما بترجع.</p>
             <div className="grid grid-cols-2 gap-2">
               <Button size="sm" onClick={async () => { setBusy(true); const ok = await deleteAccount(); setBusy(false); toast(ok ? 'تم حذف حسابك' : 'ما زبط، جرّب مرة ثانية.'); }} disabled={busy}>آه، احذفه</Button>
               <Button size="sm" variant="outline" onClick={() => setConfirmDelete(false)}>لا، رجوع</Button>
@@ -309,13 +309,13 @@ export function OrderPointsCard({ token, status, onOpen }: { token: string; stat
           <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', p.state === 'added' ? 'bg-mustard text-ink' : 'bg-white/10 text-mustard')}><Star size={20} className="fill-current" /></span>
           <span>{p.state === 'added'
             ? <><b>تم إضافة <span className="num">{fmt(p.points)}</span> {pts(p.points)} لرصيدك</b> 🎉</>
-            : <><b>رح تكسب <span className="num">{fmt(p.points)}</span> {pts(p.points)}</b><span className="block text-sm text-white/75">بتنضاف لرصيدك لما تستلم طلبك</span></>}</span>
+            : <><b>رح تكسب <span className="num">{fmt(p.points)}</span> {pts(p.points)}</b><span className="block text-sm text-white/75">بتوصل لرصيدك لما تستلم طلبك</span></>}</span>
         </p>
       )}
       {p.reward && (
         <p className="flex items-center gap-3 text-sm">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-mustard"><Gift size={20} /></span>
-          <span>{p.refunded ? <>الطلب انلغى، فرجعتلك نقاط مكافأة <b>{p.reward}</b></> : <>استعملت مكافأة: <b>{p.reward}</b></>}</span>
+          <span>{p.refunded ? <>تم إلغاء الطلب، ورجعتلك نقاط مكافأة <b>{p.reward}</b></> : <>استعملت مكافأة: <b>{p.reward}</b></>}</span>
         </p>
       )}
       <button onClick={onOpen} className="mt-1 flex h-10 items-center justify-center gap-1 rounded-xl bg-white/10 text-sm font-bold">

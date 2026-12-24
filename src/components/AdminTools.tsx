@@ -344,7 +344,7 @@ function Loyalty({ flash }: { flash: Flash }) {
       <div className="apanel__body">
         <div className="arow">
           <span className={'astate' + (d.settings.enabled ? ' astate--live' : ' astate--ended')}>{d.settings.enabled ? 'شغّالة' : 'موقّفة'}</span>
-          <span className="afield__hint">حسابات: <b className="num">{d.stats.members}</b> · مسجّلين دخول: <b className="num">{d.stats.logged_in}</b> · نقاط عند الزباين: <b className="num">{d.stats.balance}</b> · آخر 30 يوم: <b className="num">{d.stats.earned_30}</b> نقطة انكسبت و <b className="num">{d.stats.redeemed_30}</b> مكافأة انصرفت</span>
+          <span className="afield__hint">حسابات: <b className="num">{d.stats.members}</b> · مسجّلين دخول: <b className="num">{d.stats.logged_in}</b> · نقاط عند الزباين: <b className="num">{d.stats.balance}</b> · آخر 30 يوم: النقاط الجديدة <b className="num">{d.stats.earned_30}</b>، والمكافآت المستعملة <b className="num">{d.stats.redeemed_30}</b></span>
         </div>
 
         <div className="asubpanel">

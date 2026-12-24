@@ -201,7 +201,7 @@ function Editor({ email }: { email: string }) {
 
       {legacy && (
         <div className="admin__note">
-          <p><strong>لقينا تعديلات قديمة على هالجهاز</strong> من قبل ما تنربط لوحة التحكم بالسيرفر. بدك تحمّلها هون لتنشرها؟</p>
+          <p><strong>لقينا تعديلات قديمة على هالجهاز</strong> من قبل ربط لوحة التحكم بالسيرفر. بدك تحمّلها هون لتنشرها؟</p>
           <div className="arow">
             <button className="abtn abtn--small abtn--primary" onClick={() => { setDraft(mergeContent(legacy)); flash('حمّلنا التعديلات القديمة. راجعها واكبس احفظ وانشر.'); setLegacy(null); }}>حمّلها</button>
             <button className="abtn abtn--small" onClick={() => { clearLegacyEdits(); setLegacy(null); }}>تجاهلها</button>
@@ -551,7 +551,7 @@ function TrackingPanel({ draft, up }: EdProps) {
       <div className="apanel__body">
         {field('googleTag', 'Google Analytics / Google Ads', 'G-XXXXXXXXXX', 'من Google Analytics: Admin ← Data streams ← Measurement ID. أو رقم Google Ads اللي بيبلّش بـ AW-')}
         {field('metaPixel', 'Meta Pixel (فيسبوك وإنستغرام)', '123456789012345', 'من Meta Events Manager ← Data sources ← رقم البكسل (أرقام بس)')}
-        {field('gtm', 'Google Tag Manager (اختياري)', 'GTM-XXXXXXX', 'إذا بتستعمل Tag Manager. ما تحطّه مع نفس رقم Google Analytics لحتى ما ينحسب الزائر مرتين.')}
+        {field('gtm', 'Google Tag Manager (اختياري)', 'GTM-XXXXXXX', 'إذا بتستعمل Tag Manager. ما تحطّه مع نفس رقم Google Analytics لحتى ما يعدّ الزائر مرتين.')}
       </div>
     </section>
   );

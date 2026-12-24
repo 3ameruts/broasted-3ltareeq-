@@ -72,7 +72,7 @@ export default function DistancePanel({ flash }: { flash: Flash }) {
       <h3>التوصيل حسب المسافة</h3>
       <div className="apanel__body">
         <label className="acheck"><input type="checkbox" checked={on} onChange={e => toggle(e.target.checked)} /> شغّل حساب التوصيل حسب المسافة</label>
-        <p className="afield__hint">لما يكون شغّال، كل زبون توصيل لازم يحدد مكانه (بالـ GPS أو على الخريطة)، والسعر بيطلع حسب مسافة الطريق. أسعار المناطق ما بتنحسب، واللي أبعد من آخر شريحة ما بيقدر يطلب من هالفرع.</p>
+        <p className="afield__hint">لما يكون شغّال، كل زبون توصيل لازم يحدد مكانه (بالـ GPS أو على الخريطة)، والسعر بيطلع حسب مسافة الطريق. أسعار المناطق ما بتدخل بالحساب، واللي أبعد من آخر شريحة ما بيقدر يطلب من هالفرع.</p>
 
         <details className="asubpanel">
           <summary className="asub" style={{ cursor: 'pointer' }}><strong>أسعار المسافات ({rows.length})</strong></summary>

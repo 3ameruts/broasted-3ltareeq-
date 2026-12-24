@@ -205,7 +205,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         <Field id="f-name" label="الاسم" error={errors.name}>
           <Input id="f-name" autoComplete="name" value={c.name} onChange={set('name')} invalid={!!errors.name} maxLength={60} />
         </Field>
-        <Field id="f-phone" label="رقم الجوال" hint={samePhone ? 'مسجّل دخول بهالرقم.' : account && requireOtp ? 'هاد مش رقم حسابك: رح يوصله كود على الواتساب لهالطلب.' : loyalty ? 'رح يوصلك كود على الواتساب، وبتسجّل دخول وبتنحسبلك النقاط.' : 'الفرع ممكن يتصل يأكد الطلب.'} error={errors.phone}>
+        <Field id="f-phone" label="رقم الجوال" hint={samePhone ? 'مسجّل دخول بهالرقم.' : account && requireOtp ? 'هاد مش رقم حسابك: رح يوصله كود على الواتساب لهالطلب.' : loyalty ? 'رح يوصلك كود على الواتساب، وبتسجّل دخول وبتكسب النقاط.' : 'الفرع ممكن يتصل يأكد الطلب.'} error={errors.phone}>
           <Input id="f-phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" className="text-right" placeholder="07XXXXXXXX"
             value={c.phone} onChange={set('phone')} invalid={!!errors.phone} maxLength={16} />
         </Field>
@@ -253,7 +253,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
               ))}
             </div>
           )}
-          <p className="text-xs text-soft">مكافأة وحدة بكل طلب. إذا انلغى الطلب، النقاط بترجعلك.</p>
+          <p className="text-xs text-soft">مكافأة وحدة بكل طلب. إذا تم إلغاء الطلب، النقاط بترجعلك.</p>
         </section>
       )}
 

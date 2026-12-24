@@ -69,7 +69,7 @@ export function PhoneCheck({ open, phone, contactPhone, onClose, onVerified, onO
           <span>بعتنالك كود من 6 أرقام على <b>الواتساب</b> على رقم <b className="num" dir="ltr">{phone}</b>. اكتبه هون {login ? 'عشان تدخل على حسابك.' : 'عشان نأكّد طلبك.'}</span>
         </p>
         {!login && !!earn && (
-          <p className="rounded-2xl bg-mustard/20 px-3 py-2 text-sm font-semibold">⭐ {guest ? 'هالكود لهالطلب بس، وبتنحسب لهالرقم' : 'وبنفس الكود بتسجّل دخول، وبتنحسبلك'} <span className="num">{earn.toLocaleString('en-US')}</span> نقطة{guest ? '.' : ' على هالطلب.'}</p>
+          <p className="rounded-2xl bg-mustard/20 px-3 py-2 text-sm font-semibold">⭐ {guest ? 'هالكود لهالطلب بس، وهالرقم بيكسب' : 'وبنفس الكود بتسجّل دخول، وبتكسب'} <span className="num">{earn.toLocaleString('en-US')}</span> نقطة{guest ? '.' : ' على هالطلب.'}</p>
         )}
         <Input value={code} onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setCode(v); if (v.length === 6) check(v); }}
           inputMode="numeric" autoComplete="one-time-code" dir="ltr" placeholder="••••••" aria-label="كود التأكيد"
