@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, Phone, RotateCcw } from 'lucide-react';
-import { FINAL_STATUSES, getOrder, markOrderDone, money, orderFor, splitLine, type Tracked } from '../data';
+import { Bike, Check, Copy, Phone, RotateCcw } from 'lucide-react';
+import { arrivalText, courierMinutes, FINAL_STATUSES, getOrder, markOrderDone, money, orderFor, splitLine, type Tracked } from '../data';
 import { spiceText } from '../spice';
 import { Button } from '../ui/button';
 import { InstallPrompt } from './InstallPrompt';
@@ -14,6 +14,8 @@ const STEPS = {
   pickup: ['وصل طلبك للفرع', 'عم يتحضّر', 'جاهز للاستلام', 'تم الاستلام'],
   delivery: ['وصل طلبك للفرع', 'عم يتحضّر', 'بالطريق إليك', 'تم التوصيل'],
 };
+// a delivery linked to the delivery system has one more step, and moves by itself
+const COURIER_STEPS = ['وصل طلبك للفرع', 'عم يتحضّر', 'الكابتن استلم الطلب', 'بالطريق إليك', 'تم الاستلام'];
 // a printed order is already in the kitchen, so it counts as being prepared
 const stepOf = (o: Tracked) => ({ new: o.printed_at ? 1 : 0, accepted: 1, ready: 2, delivered: 3, rejected: -1, no_show: -1 }[o.status]);
 
@@ -21,10 +23,11 @@ const stepOf = (o: Tracked) => ({ new: o.printed_at ? 1 : 0, accepted: 1, ready:
 export function Tracking({ token, onNewOrder, onReorder, onAccount }: { token: string; onNewOrder: () => void; onReorder: () => void; onAccount?: () => void }) {
   const [o, setO] = useState<Tracked | null | undefined>(undefined);
   const [copied, setCopied] = useState(false);
+  const [minutes, setMinutes] = useState<number | null>(null);
   useEffect(() => {
     let stop = false; let timer = 0;
     const tick = async () => {
-      try { const r = await getOrder(token); if (!stop) setO(r); if (r && FINAL_STATUSES.includes(r.status)) { markOrderDone(token); return; } }
+      try { const r = await getOrder(token); if (!stop) setO(r); const m = r?.courier_ref ? await courierMinutes(r.courier_ref) : null; if (!stop) setMinutes(m); if (r && FINAL_STATUSES.includes(r.status)) { markOrderDone(token); return; } }
       catch { /* keep the last known state; try again */ }
       if (!stop) timer = window.setTimeout(tick, 10000);
     };
@@ -40,10 +43,12 @@ export function Tracking({ token, onNewOrder, onReorder, onAccount }: { token: s
     </div>
   );
 
-  const step = stepOf(o);
+  const linked = o.type === 'delivery' && !!o.courier_step && stepOf(o) >= 0;
+  const steps = linked ? COURIER_STEPS : STEPS[o.type];
+  const last = steps.length - 1;
+  const step = !linked ? stepOf(o) : o.status === 'delivered' ? last : { waiting: 1, assigned: 2, on_the_way: 3, delivered: last }[o.courier_step!];
   // not printed after 3 minutes: the branch printer may be off, so ask the customer to call
   const stuck = o.status === 'new' && !o.printed_at && Date.now() - new Date(o.created_at).getTime() > 3 * 60000;
-  const steps = STEPS[o.type];
   const copy = async () => { try { await navigator.clipboard.writeText(o.cliq_alias ?? ''); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard blocked */ } };
 
   return (
@@ -65,12 +70,17 @@ export function Tracking({ token, onNewOrder, onReorder, onAccount }: { token: s
             <li key={label} className="flex gap-3">
               <div className="flex flex-col items-center">
                 <span className={cn('grid size-8 place-items-center rounded-full text-sm font-bold',
-                  i < step || step === 3 ? 'bg-brand-deep text-white' : i === step ? 'bg-mustard text-ink ring-4 ring-mustard/30' : 'bg-paper text-soft')}>
-                  {i < step || step === 3 ? <Check size={16} strokeWidth={3} /> : i + 1}
+                  i < step || step === last ? 'bg-brand-deep text-white' : i === step ? 'bg-mustard text-ink ring-4 ring-mustard/30' : 'bg-paper text-soft')}>
+                  {i < step || step === last ? <Check size={16} strokeWidth={3} /> : i + 1}
                 </span>
                 {i < steps.length - 1 && <span className={cn('my-1 w-0.5 flex-1', i < step ? 'bg-brand-deep' : 'bg-line')} />}
               </div>
-              <p className={cn('pb-5 pt-1 font-bold', i > step && 'text-soft font-semibold')}>{label}</p>
+              <div className="pb-5 pt-1">
+                <p className={cn('font-bold', i > step && 'text-soft font-semibold')}>{label}</p>
+                {linked && i === 3 && step === 3 && (
+                  <p className="mt-2 flex items-center gap-2 rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-bold"><Bike size={18} className="shrink-0 text-brand-deep" />{minutes == null ? 'الكابتن طلع بطلبك من الفرع' : arrivalText(minutes)}</p>
+                )}
+              </div>
             </li>
           ))}
         </ol>
@@ -132,7 +142,7 @@ export function Tracking({ token, onNewOrder, onReorder, onAccount }: { token: s
       <OrderPointsCard token={token} status={o.status} onOpen={() => onAccount?.()} />
       {['new', 'accepted'].includes(o.status) && <PushCard token={token} />}
       {/* rate once the order is out (or confirmed for 25 minutes, since the kitchen works on the POS) */}
-      {(['ready', 'delivered'].includes(o.status) || (o.status === 'accepted' && o.accepted_at && Date.now() - new Date(o.accepted_at).getTime() > 25 * 60000)) && <RateOrder token={token} />}
+      {(!linked || o.status === 'delivered') && ((['ready', 'delivered'].includes(o.status) || (o.status === 'accepted' && o.accepted_at && Date.now() - new Date(o.accepted_at).getTime() > 25 * 60000))) && <RateOrder token={token} />}
       {!!orderFor(token)?.lines?.length && ['delivered', 'accepted', 'ready'].includes(o.status) && (
         <Button size="lg" className="w-full" onClick={onReorder}><RotateCcw size={18} /> اطلب نفس الطلب مرة ثانية</Button>
       )}

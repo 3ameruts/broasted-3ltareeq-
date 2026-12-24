@@ -119,8 +119,24 @@ export async function createOrder(p: OrderPayload): Promise<CreateResult> {
 export type Tracked = {
   number: number; code: string; branch: string; status: 'new' | 'accepted' | 'ready' | 'delivered' | 'rejected' | 'no_show';
   type: 'pickup' | 'delivery'; name: string; phone: string; pay_method: 'cash' | 'cliq'; subtotal: number; reject_reason: string | null;
-  created_at: string; accepted_at?: string | null; printed_at: string | null; contact_phone: string; delivery_fee?: number | null; delivery_zone?: string | null; delivery_range?: string | null; cliq_alias: string | null; cliq_name: string | null;
+  created_at: string; accepted_at?: string | null; printed_at: string | null; contact_phone: string; delivery_fee?: number | null; delivery_zone?: string | null; delivery_range?: string | null; courier_step?: 'waiting' | 'assigned' | 'on_the_way' | 'delivered' | null; courier_ref?: string | null; cliq_alias: string | null; cliq_name: string | null;
   items: { name: string; qty: number; options: { name: string; qty: number; price?: number }[]; note: string | null; line_total: number; spice?: Spice | null; spice_hot?: number | null; spice_regular?: number | null }[];
+};
+// expected minutes while the courier is on the way, from the delivery system (its public key; the answer has no names or places)
+const DELIVERY = { url: 'https://iqdfssggdxrujaadkjyl.supabase.co', key: 'sb_publishable_KthRuaYbY1RKYeMjf4yXPg_2JUZuWRf' };
+export async function courierMinutes(ref: string): Promise<number | null> {
+  try {
+    const r = await fetch(`${DELIVERY.url}/rest/v1/rpc/online_delivery_status`, { method: 'POST', headers: { apikey: DELIVERY.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_order: ref }), signal: AbortSignal.timeout(8000) });
+    const m = r.ok ? (await r.json())?.minutes : null;
+    return m == null ? null : Number(m);
+  } catch { return null; }
+}
+// a range, because the courier's place reaches us a little late: 6 → «4 – 8 دقايق»
+export const arrivalText = (m: number) => {
+  if (m < 1.5) return 'الكابتن قرّب يوصل';
+  const from = Math.max(1, Math.floor(m * 0.8)), to = Math.max(from + 2, Math.ceil(m * 1.3));
+  return `بيوصل خلال ${from} – ${to} ${to <= 10 ? 'دقايق' : 'دقيقة'} تقريباً`;
 };
 export type Rating = { stars: number; comment: string | null };
 export async function myRating(token: string): Promise<Rating | null> {
