@@ -619,6 +619,10 @@ const row34 = () => one(`select to_jsonb(o) r from public.orders o where id = '$
 const seen = async () => (await anon('select public.get_order($1) r', [o34.row.tracking_token])).rows[0].r;
 const l34 = await open34();
 ok('the open order shows in its branch with the address and the place', l34.length === 1 && l34[0].address === 'ايدون، بناية 7' && l34[0].lat != null, JSON.stringify(l34[0]));
+for (let i = 0; i < 2; i++) await db.exec(readFileSync(dir + '/35-courier-phone.sql', 'utf8'));
+const p35 = (await open34())[0].note; await db.query(`update public.orders set note = 'بدون بندورة' where id = '${id34}'`);
+ok('the courier gets the phone, and the note after it', /^هاتف 07\d{8}$/.test(p35) && /^هاتف 07\d{8} · بدون بندورة$/.test((await open34())[0].note), p35);
+ok('…still closed to visitors', !!(await anon(`select public.courier_open_orders('AYDON')`)).error);
 ok('…and not in another branch', (await open34('DURRA1')).length === 0 && (await open34('X')).length === 0);
 ok('visitors and staff cannot call the link functions', !!(await anon(`select public.courier_open_orders('AYDON')`)).error && !!(await BOSS(`select public.courier_sync('{}')`)).error && !!(await anon(`select public.get_order_base('x')`)).error);
 ok('before the link the tracking page is as it was', (await seen()).courier_step === null && (await seen()).items.length > 0);
