@@ -124,12 +124,14 @@ export type Tracked = {
 };
 // expected minutes while the courier is on the way, from the delivery system (its public key; the answer has no names or places)
 const DELIVERY = { url: 'https://iqdfssggdxrujaadkjyl.supabase.co', key: 'sb_publishable_KthRuaYbY1RKYeMjf4yXPg_2JUZuWRf' };
-export async function courierMinutes(ref: string): Promise<number | null> {
+// left: false while he is still at the branch (he may press «استلمت» before leaving)
+export type CourierNow = { left: boolean; minutes: number | null };
+export async function courierNow(ref: string): Promise<CourierNow | null> {
   try {
     const r = await fetch(`${DELIVERY.url}/rest/v1/rpc/online_delivery_status`, { method: 'POST', headers: { apikey: DELIVERY.key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_order: ref }), signal: AbortSignal.timeout(8000) });
-    const m = r.ok ? (await r.json())?.minutes : null;
-    return m == null ? null : Number(m);
+    const d = r.ok ? await r.json() : null;
+    return d ? { left: d.left !== false, minutes: d.minutes == null ? null : Number(d.minutes) } : null;
   } catch { return null; }
 }
 // a range, because the courier's place reaches us a little late: 6 → «4 – 8 دقايق»

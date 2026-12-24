@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bike, Check, Copy, Phone, RotateCcw } from 'lucide-react';
-import { arrivalText, courierMinutes, FINAL_STATUSES, getOrder, markOrderDone, money, orderFor, splitLine, type Tracked } from '../data';
+import { arrivalText, courierNow, type CourierNow, FINAL_STATUSES, getOrder, markOrderDone, money, orderFor, splitLine, type Tracked } from '../data';
 import { spiceText } from '../spice';
 import { Button } from '../ui/button';
 import { InstallPrompt } from './InstallPrompt';
@@ -23,11 +23,11 @@ const stepOf = (o: Tracked) => ({ new: o.printed_at ? 1 : 0, accepted: 1, ready:
 export function Tracking({ token, onNewOrder, onReorder, onAccount }: { token: string; onNewOrder: () => void; onReorder: () => void; onAccount?: () => void }) {
   const [o, setO] = useState<Tracked | null | undefined>(undefined);
   const [copied, setCopied] = useState(false);
-  const [minutes, setMinutes] = useState<number | null>(null);
+  const [courier, setCourier] = useState<CourierNow | null>(null);
   useEffect(() => {
     let stop = false; let timer = 0;
     const tick = async () => {
-      try { const r = await getOrder(token); if (!stop) setO(r); const m = r?.courier_ref ? await courierMinutes(r.courier_ref) : null; if (!stop) setMinutes(m); if (r && FINAL_STATUSES.includes(r.status)) { markOrderDone(token); return; } }
+      try { const r = await getOrder(token); const c = r?.courier_ref ? await courierNow(r.courier_ref) : null; if (!stop) { if (c || !r?.courier_ref) setCourier(c); setO(r); } if (r && FINAL_STATUSES.includes(r.status)) { markOrderDone(token); return; } }
       catch { /* keep the last known state; try again */ }
       if (!stop) timer = window.setTimeout(tick, 10000);
     };
@@ -46,7 +46,7 @@ export function Tracking({ token, onNewOrder, onReorder, onAccount }: { token: s
   const linked = o.type === 'delivery' && !!o.courier_step && stepOf(o) >= 0;
   const steps = linked ? COURIER_STEPS : STEPS[o.type];
   const last = steps.length - 1;
-  const step = !linked ? stepOf(o) : o.status === 'delivered' ? last : { waiting: 1, assigned: 2, on_the_way: 3, delivered: last }[o.courier_step!];
+  const step = !linked ? stepOf(o) : o.status === 'delivered' ? last : { waiting: 1, assigned: 2, on_the_way: courier?.left === false ? 2 : 3, delivered: last }[o.courier_step!];
   // not printed after 3 minutes: the branch printer may be off, so ask the customer to call
   const stuck = o.status === 'new' && !o.printed_at && Date.now() - new Date(o.created_at).getTime() > 3 * 60000;
   const copy = async () => { try { await navigator.clipboard.writeText(o.cliq_alias ?? ''); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard blocked */ } };
@@ -77,8 +77,14 @@ export function Tracking({ token, onNewOrder, onReorder, onAccount }: { token: s
               </div>
               <div className="pb-5 pt-1">
                 <p className={cn('font-bold', i > step && 'text-soft font-semibold')}>{label}</p>
-                {linked && i === 3 && step === 3 && (
-                  <p className="mt-2 flex items-center gap-2 rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-bold"><Bike size={18} className="shrink-0 text-brand-deep" />{minutes == null ? 'الكابتن طلع بطلبك من الفرع' : arrivalText(minutes)}</p>
+                {linked && i === step && (i === 2 || i === 3) && (
+                  <div className="mt-2 flex items-center gap-2 rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-bold">
+                    <Bike size={18} className="shrink-0 text-brand-deep" />
+                    <div>
+                      <p className="text-balance">{i === 2 ? 'الكابتن استلم طلبك ورح يطلع قريب' : 'الكابتن استلم طلبك وصار بالطريق عليك'}</p>
+                      {i === 3 && courier?.minutes != null && <p className="text-brand-deep">{arrivalText(courier.minutes)}</p>}
+                    </div>
+                  </div>
                 )}
               </div>
             </li>
