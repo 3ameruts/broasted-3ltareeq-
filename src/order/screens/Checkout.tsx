@@ -282,7 +282,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
                   {lastPlace && <PlaceButton icon={<History size={24} />} title="نفس مكان آخر طلب" text={lastPlace.area} main onClick={() => place({ lat: lastPlace.lat, lng: lastPlace.lng })} disabled={locState === 'busy'} />}
                   <PlaceButton icon={<LocateFixed size={24} />} title={locState === 'busy' ? 'لحظة، بندوّر على مكانك…' : 'أنا بمكان التوصيل هسّا'} text="بناخذ موقعك لحالنا. إذا سألك التلفون، اكبس «سماح»."
                     main={!lastPlace} onClick={shareLocation} disabled={locState === 'busy'} />
-                  <PlaceButton icon={<MapPin size={24} />} title="أختار البيت من الخريطة" text="ابحث عن منطقتك أو اكبس على بيتك." onClick={() => openMap()} disabled={locState === 'busy'} />
+                  <PlaceButton icon={<MapPin size={24} />} title="حدّد مكانك بالدبوس" text="افتح الخريطة وحط الدبوس على مكان التوصيل." onClick={() => openMap()} disabled={locState === 'busy'} />
                   <p className="text-sm text-soft">ما زبطت معك؟ اتصل فينا <a className="num font-bold underline" href={`tel:${contactPhone}`}>{contactPhone}</a></p>
                 </>
               )}
