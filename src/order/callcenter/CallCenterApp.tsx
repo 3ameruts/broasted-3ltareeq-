@@ -13,6 +13,7 @@ import { deliveryQuote } from '../data';
 import { splitLine } from '../split';
 import { fixedSpice, spiceText, splitFor, type Spice, type SplitRules } from '../spice';
 import { SplitBadges } from '../ui/split-badges';
+import { discountOf, pctText } from '../discount';
 
 // Call center: every agent sees new online orders from all branches with a sound and a notification,
 // takes one (it locks to them), checks with the customer if needed, enters it on the branch POS and confirms here.
@@ -439,6 +440,7 @@ function posText(o: CcOrder, branchName: string) {
     for (const x of extras) lines.push(`   + ${x.name}${x.qty > 1 ? ' ×' + x.qty : ''}  ${money(x.total)}`);
     if (i.note) lines.push(`   ملاحظة: ${i.note}`);
   }
+  if (Number(o.discount ?? 0) > 0) lines.push('', `خصم الأونلاين ${pctText(Number(o.discount_pct))}: -${money(Number(o.discount))}`);
   if (o.type === 'delivery') lines.push('', `التوصيل${o.delivery_zone ? ` (${o.delivery_zone})` : ''}: ${o.delivery_fee != null ? money(o.delivery_fee) : o.delivery_range ? `${o.delivery_range} (بيتم تأكيده)` : 'بالاتصال'}`);
   lines.push(`المجموع: ${money(Number(o.subtotal) + Number(o.delivery_fee ?? 0))} د.أ`);
   lines.push(`الدفع: ${o.pay_method === 'cash' ? 'كاش' : 'كليك'}${o.pay_method === 'cash' && o.change_for ? ` (فكّة لـ ${money(o.change_for)})` : ''}`);
@@ -540,6 +542,7 @@ function OrderCard({ o, menu, rating, twins, userId, admin, branchName, tone, on
         })}
       </ul>
       {o.note && <p className="rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-semibold">ملاحظة: {o.note}</p>}
+      {Number(o.discount ?? 0) > 0 && <div className="flex justify-between gap-2 text-sm font-bold text-brand-deep"><span>خصم الأونلاين <span className="num">{pctText(Number(o.discount_pct))}</span></span><span className="num shrink-0" dir="ltr">-{money(Number(o.discount))}</span></div>}
       <div className="flex items-baseline justify-between">
         <span className="text-sm">
           الدفع: <b>{o.pay_method === 'cash' ? 'كاش' : 'كليك'}</b>{o.pay_method === 'cash' && o.change_for ? <> · فكّة لـ <span className="num">{money(o.change_for)}</span></> : null}
@@ -628,7 +631,8 @@ function EditOrder({ o, menu, onClose, onSaved }: { o: CcOrder; menu: MenuInfo; 
     return [...(cheese ? [cheese] : []), ...sauces];
   };
   const upd = (key: string, fn: (l: EditLine) => EditLine | null) => setLines(ls => ls.flatMap(l => (l.key === key ? (fn(l) ? [fn(l)!] : []) : [l])));
-  const total = lines.reduce((s, l) => s + (l.price + l.options.reduce((a, x) => a + x.price * x.qty, 0)) * l.qty, 0);
+  const gross = lines.reduce((s, l) => s + (l.price + l.options.reduce((a, x) => a + x.price * x.qty, 0)) * l.qty, 0);
+  const total = gross - discountOf(gross, Number(o.discount_pct ?? 0));  // the order keeps its own discount
   const results = find.trim() ? items.filter(i => i.name.includes(find.trim())).slice(0, 8) : [];
   const save = async () => {
     setBusy(true);

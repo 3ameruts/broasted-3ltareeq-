@@ -1,12 +1,13 @@
 import { Plus, ShoppingBag } from 'lucide-react';
 import { lineTotal, spiceLabel, type Cart } from '../cart';
 import { money } from '../data';
+import { discountOf, pctText } from '../discount';
 import type { Item } from '../../lib/types';
 import { Sheet } from '../ui/drawer';
 import { Button } from '../ui/button';
 import { Stepper } from '../ui/stepper';
 
-type Props = { cart: Cart; delivery: boolean; unavailable: (itemId: string) => boolean; onCheckout: () => void; suggestions?: Item[]; onSuggest?: (item: Item) => void };
+type Props = { cart: Cart; discount?: number; delivery: boolean; unavailable: (itemId: string) => boolean; onCheckout: () => void; suggestions?: Item[]; onSuggest?: (item: Item) => void };
 const blockedBy = (cart: Cart, unavailable: Props['unavailable']) => cart.lines.some(l => unavailable(l.item_id) || l.options.some(o => unavailable(o.id)));
 
 function CartLines({ cart, unavailable, onEmpty }: Pick<Props, 'cart' | 'unavailable'> & { onEmpty?: () => void }) {
@@ -58,14 +59,16 @@ function Suggestions({ items, onAdd }: { items: Item[]; onAdd: (item: Item) => v
   );
 }
 
-function CartFooter({ cart, delivery, unavailable, onCheckout, suggestions, onSuggest }: Props) {
+function CartFooter({ cart, discount = 0, delivery, unavailable, onCheckout, suggestions, onSuggest }: Props) {
   const blocked = blockedBy(cart, unavailable);
+  const off = discountOf(cart.total, discount);
   return (
     <div className="flex flex-col gap-2">
       {onSuggest && <Suggestions items={suggestions ?? []} onAdd={onSuggest} />}
+      {off > 0 && <div className="flex justify-between gap-2 text-sm font-bold text-brand-deep"><span>خصم الأونلاين <span className="num">{pctText(discount)}</span></span><span className="num shrink-0" dir="ltr">-{money(off)}</span></div>}
       <div className="flex items-baseline justify-between">
         <span className="font-bold">المجموع</span>
-        <span className="num text-xl font-bold">{money(cart.total)} <span className="text-sm text-soft">د.أ</span></span>
+        <span className="num text-xl font-bold">{off > 0 && <s className="me-2 text-sm font-normal text-soft">{money(cart.total)}</s>}{money(cart.total - off)} <span className="text-sm text-soft">د.أ</span></span>
       </div>
       {delivery && <p className="text-sm text-soft">+ التوصيل حسب المنطقة، بيحكيلك ياه الفرع.</p>}
       {blocked && <p className="text-sm font-semibold text-brand-deep" role="alert">شيل الأصناف اللي خلصت عشان تكمل.</p>}

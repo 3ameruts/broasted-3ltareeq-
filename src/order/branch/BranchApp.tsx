@@ -13,6 +13,7 @@ import { spiceText } from '../spice';
 import { SplitBadges } from '../ui/split-badges';
 import { keepAwake, ring, unlockAudio } from './alarm';
 import { printTicket, ticketHtml } from './print';
+import { pctText } from '../discount';
 
 type Branch = { id: string; code: string; name: string; accepting: boolean; paused_until: string | null };
 type Unavail = { branch_id: string; item_id: string; until: string | null };
@@ -311,6 +312,7 @@ function OrderCard({ o, branch, cliqAlias, onChange }: { o: Order; branch: Branc
         })}
       </ul>
       {o.note && <p className="rounded-2xl bg-mustard/25 px-3 py-2 text-sm font-semibold">ملاحظة: {o.note}</p>}
+      {Number(o.discount ?? 0) > 0 && <div className="flex justify-between gap-2 text-sm font-bold text-brand-deep"><span>خصم الأونلاين <span className="num">{pctText(Number(o.discount_pct))}</span></span><span className="num shrink-0" dir="ltr">-{money(Number(o.discount))}</span></div>}
       <div className="flex items-baseline justify-between">
         <span className="text-sm">
           الدفع: <b>{o.pay_method === 'cash' ? 'كاش' : 'كليك'}</b>{o.pay_method === 'cash' && o.change_for ? <> · فكّة لـ <span className="num">{money(o.change_for)}</span></> : null}

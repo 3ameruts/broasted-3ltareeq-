@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bike, Check, Copy, Phone, RotateCcw } from 'lucide-react';
 import { arrivalText, courierNow, type CourierNow, FINAL_STATUSES, getOrder, markOrderDone, money, orderFor, splitLine, type Tracked } from '../data';
+import { pctText } from '../discount';
 import { spiceText } from '../spice';
 import { Button } from '../ui/button';
 import { InstallPrompt } from './InstallPrompt';
@@ -133,6 +134,7 @@ export function Tracking({ token, onNewOrder, onReorder, onAccount }: { token: s
             );
           })}
         </ul>
+        {Number(o.discount ?? 0) > 0 && <div className="mt-2"><div className="flex justify-between gap-2 text-sm font-bold text-brand-deep"><span>خصم الأونلاين <span className="num">{pctText(Number(o.discount_pct))}</span></span><span className="num shrink-0" dir="ltr">-{money(Number(o.discount))}</span></div></div>}
         {o.type === 'delivery' && o.delivery_fee != null && (
           <div className="mt-3 flex justify-between gap-2 border-t border-line pt-3 text-sm">
             <span>التوصيل{o.delivery_zone ? ` (${o.delivery_zone})` : ''}</span><span className="num">{money(Number(o.delivery_fee))}</span>

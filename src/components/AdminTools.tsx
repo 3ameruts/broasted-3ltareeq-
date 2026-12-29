@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Content } from '../lib/types';
+import { DiscountPanel } from './DiscountPanel';
 
 // Admin tab: ratings, loyalty points, site content versions (back up and restore), call center agents, and blocked phone numbers.
 type Version = { id: number; saved_at: string; saved_by: string | null };
@@ -23,6 +24,7 @@ export default function AdminTools({ flash, onRestore }: { flash: Flash; onResto
   return (
     <>
       <Ratings />
+      <DiscountPanel flash={flash} />
       <Loyalty flash={flash} />
       <Versions flash={flash} onRestore={onRestore} />
       <Agents flash={flash} />

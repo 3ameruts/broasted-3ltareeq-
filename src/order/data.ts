@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import type { DiscountRules } from './discount';
 import type { Spice, SplitRules } from './spice';
 import type { Category, Content } from '../lib/types';
 
@@ -8,7 +9,7 @@ const url = import.meta.env.VITE_ORDERS_SUPABASE_URL || 'https://qzglmmkrnasgocu
 const key = import.meta.env.VITE_ORDERS_SUPABASE_KEY || 'sb_publishable_crkSQ5p2ntixzGDK5WRx6Q_2LAfmZee';
 export const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
-export type Settings = {
+export type Settings = DiscountRules & {
   enabled: boolean; open_time: string; last_order_time: string; phone: string;
   cliq_alias: string | null; cliq_name: string | null;
   sauce_category: string; cheese_item_id: string | null; cheese_category: string; require_otp?: boolean; zones_enabled?: boolean; keep_days?: number; spice_categories?: string[];
@@ -118,7 +119,7 @@ export async function createOrder(p: OrderPayload): Promise<CreateResult> {
 
 export type Tracked = {
   number: number; code: string; branch: string; status: 'new' | 'accepted' | 'ready' | 'delivered' | 'rejected' | 'no_show';
-  type: 'pickup' | 'delivery'; name: string; phone: string; pay_method: 'cash' | 'cliq'; subtotal: number; reject_reason: string | null;
+  type: 'pickup' | 'delivery'; name: string; phone: string; pay_method: 'cash' | 'cliq'; subtotal: number; discount?: number; discount_pct?: number; reject_reason: string | null;
   created_at: string; accepted_at?: string | null; printed_at: string | null; contact_phone: string; delivery_fee?: number | null; delivery_zone?: string | null; delivery_range?: string | null; courier_step?: 'waiting' | 'assigned' | 'on_the_way' | 'delivered' | null; courier_ref?: string | null; cliq_alias: string | null; cliq_name: string | null;
   items: { name: string; qty: number; options: { name: string; qty: number; price?: number }[]; note: string | null; line_total: number; spice?: Spice | null; spice_hot?: number | null; spice_regular?: number | null }[];
 };

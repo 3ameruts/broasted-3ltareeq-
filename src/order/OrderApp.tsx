@@ -4,6 +4,7 @@ import { ShoppingBag } from 'lucide-react';
 import type { Category, Item } from '../lib/types';
 import { useCart, usePersisted } from './cart';
 import { addonsFor, branchPaused, hourLabel, hoursOpen, imgUrl, isUnavailable, FINAL_STATUSES, getOrder, lastOrder, latestOrder, loadStore, markOrderDone, orderFor, money, reloadAvailability, reloadBranches, watchStore, type Store } from './data';
+import { discountOf, discountPct, lastDay, pctText } from './discount';
 import { AccountPill, AccountSheet, PointsCard } from './screens/Account';
 import { OPEN_ACCOUNT, openAccount } from './account';
 import { fixedSpice, splitFor } from './spice';
@@ -129,6 +130,8 @@ export default function OrderApp() {
 
   const s = store.settings;
   const open = hoursOpen(s);
+  const pct = discountPct(s);
+  const off = discountOf(cart.total, pct);
   const canOrder = s.enabled && open && !!branch && !branchPaused(branch);
   const closedNote = !s.enabled ? 'الطلب الأونلاين متوقف حالياً. تقدر تتصفح المنيو.'
     : !open ? `الطلب الأونلاين من ${hourLabel(s.open_time)} لـ ${hourLabel(s.last_order_time)}.`
@@ -174,13 +177,19 @@ export default function OrderApp() {
     <Shell store={store} wide header={<BranchChip label={`${mode === 'pickup' ? 'استلام' : 'توصيل'} · ${branch.name.replace('فرع ', '')}`} onClick={() => setPickerOpen(true)} />}>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-6">
         <div className="min-w-0">
+          {pct > 0 && (
+            <p className="mx-4 mt-3 flex flex-wrap items-center justify-center gap-x-2 rounded-2xl bg-mustard px-4 py-3 text-center font-bold text-ink lg:mx-0">
+              <span className="font-display text-xl">خصم <span className="num">{pctText(pct)}</span> على جميع الأصناف</span>
+              <span className="text-sm">لنهاية يوم {lastDay(s)}، وبيتم حسابه بالسلة</span>
+            </p>
+          )}
           <div className="px-4 pt-3 lg:px-0"><RecentOrderBar onOpen={token => go({ name: 'track', token })} onRepeat={setReorder} /><PointsCard loyalty={!!s.loyalty_enabled} rate={Number(s.loyalty_rate ?? 1)} onOpen={openAccount} />{lastOrder() && <InstallPrompt className="mb-4" />}</div>
           <Hero slogan={store.content.brand.slogan} note={closedNote || `متاح للطلب لحد ${hourLabel(s.last_order_time)}`} open={!closedNote}
             where={`${mode === 'pickup' ? 'استلام من' : 'توصيل من'} ${branch.name}`} onChange={() => setPickerOpen(true)} />
           <Menu categories={categories} unavailable={unavailable} onOpen={openItem} onQuickAdd={quickAdd} best={store.best} />
         </div>
         <div className="hidden pt-4 lg:block">
-          <CartPanel cart={cart} delivery={mode === 'delivery'} unavailable={unavailable} suggestions={suggestions} onSuggest={addSuggestion}
+          <CartPanel cart={cart} discount={pct} delivery={mode === 'delivery'} unavailable={unavailable} suggestions={suggestions} onSuggest={addSuggestion}
             onCheckout={() => { if (!canOrder) return toast(closedNote); go({ name: 'checkout' }); }} />
         </div>
       </div>
@@ -193,7 +202,7 @@ export default function OrderApp() {
               <span className="relative"><ShoppingBag size={24} /><span className="num absolute -top-2 -end-2 grid size-5 place-items-center rounded-full bg-mustard text-xs text-ink">{cart.count}</span></span>
               عرض السلة
             </span>
-            <span className="num text-lg font-bold">{money(cart.total)} د.أ</span>
+            <span className="num text-lg font-bold">{off > 0 && <s className="me-2 text-sm font-normal opacity-75">{money(cart.total)}</s>}{money(cart.total - off)} د.أ</span>
           </button>
         </div>
       )}
@@ -210,7 +219,7 @@ export default function OrderApp() {
           toast.success(`تمت إضافة ${sheet.item.name}`, { duration: 1500 });
           setSheet(null);
         }} />
-      <CartSheet open={cartOpen} onOpenChange={setCartOpen} cart={cart} delivery={mode === 'delivery'} unavailable={unavailable} suggestions={suggestions} onSuggest={addSuggestion}
+      <CartSheet open={cartOpen} onOpenChange={setCartOpen} cart={cart} discount={pct} delivery={mode === 'delivery'} unavailable={unavailable} suggestions={suggestions} onSuggest={addSuggestion}
         onCheckout={() => { if (!canOrder) return toast(closedNote); setCartOpen(false); go({ name: 'checkout' }); }} />
       <Sheet open={pickerOpen} onOpenChange={setPickerOpen} title="الفرع وطريقة الاستلام">
         <BranchPicker branches={store.branches} places={store.content.branches} branchId={branchId} mode={mode}
