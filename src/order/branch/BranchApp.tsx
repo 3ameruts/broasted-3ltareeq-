@@ -13,11 +13,10 @@ import { spiceText } from '../spice';
 import { SplitBadges } from '../ui/split-badges';
 import { keepAwake, ring, unlockAudio } from './alarm';
 import { printTicket, ticketHtml } from './print';
-import { pctText } from '../discount';
+import { money, pctText } from '../discount';
 
 type Branch = { id: string; code: string; name: string; accepting: boolean; paused_until: string | null };
 type Unavail = { branch_id: string; item_id: string; until: string | null };
-const money = (n: number) => Number(n).toFixed(2);
 const clock = (iso: string) => new Intl.DateTimeFormat('ar-JO-u-nu-latn', { timeZone: 'Asia/Amman', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 const minsAgo = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
 const failed = (e: unknown) => toast.error(e instanceof Error && /not_allowed/.test(e.message) ? 'ما عندك صلاحية على هالطلب.' : 'ما زبطت، تأكد من الإنترنت وجرّب مرة ثانية.');

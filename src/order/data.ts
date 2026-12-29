@@ -79,7 +79,7 @@ export const searchZones = (zones: Zone[], q: string) => {
 };
 
 export const imgUrl = (p?: string) => (!p ? undefined : /^https?:/.test(p) ? p : '/' + p.replace(/^\.?\//, ''));
-export const money = (n: number) => n.toFixed(2);
+export { money } from './discount';
 export { splitLine } from './split';
 
 // Which add-ons a menu item can take: sauces on everything except sauces/sides, cheese on sandwiches

@@ -13,7 +13,7 @@ import { deliveryQuote } from '../data';
 import { splitLine } from '../split';
 import { fixedSpice, spiceText, splitFor, type Spice, type SplitRules } from '../spice';
 import { SplitBadges } from '../ui/split-badges';
-import { discountOf, pctText } from '../discount';
+import { discountOf, money, pctText } from '../discount';
 
 // Call center: every agent sees new online orders from all branches with a sound and a notification,
 // takes one (it locks to them), checks with the customer if needed, enters it on the branch POS and confirms here.
@@ -27,7 +27,6 @@ type Branch = { id: string; code: string; name: string; accepting: boolean; paus
 type Unavail = { branch_id: string; item_id: string; until: string | null; updated_by: string | null };
 type Res = { ok: boolean; error?: string; name?: string; repeat?: boolean };
 
-const money = (n: number) => Number(n).toFixed(2);
 const clock = (iso: string) => new Intl.DateTimeFormat('ar-JO-u-nu-latn', { timeZone: 'Asia/Amman', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 // copies with the clipboard API, or the old way when the page isn't allowed to (http, older browsers)
 const copyText = (t: string) => {

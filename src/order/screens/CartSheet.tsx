@@ -1,16 +1,17 @@
 import { Plus, ShoppingBag } from 'lucide-react';
 import { lineTotal, spiceLabel, type Cart } from '../cart';
 import { money } from '../data';
-import { discountOf, pctText } from '../discount';
+import { afterDiscount, discountOf, pctText, useDiscount } from '../discount';
 import type { Item } from '../../lib/types';
 import { Sheet } from '../ui/drawer';
 import { Button } from '../ui/button';
 import { Stepper } from '../ui/stepper';
 
-type Props = { cart: Cart; discount?: number; delivery: boolean; unavailable: (itemId: string) => boolean; onCheckout: () => void; suggestions?: Item[]; onSuggest?: (item: Item) => void };
+type Props = { cart: Cart; delivery: boolean; unavailable: (itemId: string) => boolean; onCheckout: () => void; suggestions?: Item[]; onSuggest?: (item: Item) => void };
 const blockedBy = (cart: Cart, unavailable: Props['unavailable']) => cart.lines.some(l => unavailable(l.item_id) || l.options.some(o => unavailable(o.id)));
 
 function CartLines({ cart, unavailable, onEmpty }: Pick<Props, 'cart' | 'unavailable'> & { onEmpty?: () => void }) {
+  const pct = useDiscount();
   if (cart.count === 0) return (
     <div className="flex flex-col items-center gap-3 py-12 text-center text-soft">
       <ShoppingBag size={44} strokeWidth={1.6} />
@@ -26,12 +27,12 @@ function CartLines({ cart, unavailable, onEmpty }: Pick<Props, 'cart' | 'unavail
           <li key={l.key} className="flex flex-col gap-2 py-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-bold">{l.name}{l.spice ? <span className="font-normal"> · {spiceLabel(l)}</span> : null} {l.options.length > 0 && <span className="num font-normal text-soft">({money(l.price * l.qty)})</span>}</p>
-                {l.options.map(o => <p key={o.id} className="text-sm text-soft">+ {o.name}{o.qty > 1 ? ` ×${o.qty}` : ''} <span className="num">({money(o.price * o.qty * l.qty)})</span></p>)}
+                <p className="font-bold">{l.name}{l.spice ? <span className="font-normal"> · {spiceLabel(l)}</span> : null} {l.options.length > 0 && <span className="num font-normal text-soft">({money(afterDiscount(l.price * l.qty, pct))})</span>}</p>
+                {l.options.map(o => <p key={o.id} className="text-sm text-soft">+ {o.name}{o.qty > 1 ? ` ×${o.qty}` : ''} <span className="num">({money(afterDiscount(o.price * o.qty * l.qty, pct))})</span></p>)}
                 {l.note && <p className="text-sm text-soft">«{l.note}»</p>}
                 {out && <p className="text-sm font-bold text-brand-deep">خلص هسّا بهالفرع</p>}
               </div>
-              <span className="num shrink-0 font-bold">{money(lineTotal(l))}</span>
+              <span className="num shrink-0 font-bold">{money(afterDiscount(lineTotal(l), pct))}</span>
             </div>
             <Stepper value={l.qty} onChange={q => cart.setQty(l.key, q)} onRemove={() => cart.remove(l.key)} label={`كمية ${l.name}`} />
           </li>
@@ -43,6 +44,7 @@ function CartLines({ cart, unavailable, onEmpty }: Pick<Props, 'cart' | 'unavail
 
 // «بتحب تزيد؟»: sides the order doesn't have yet (a drink, fries, coleslaw), at their normal price
 function Suggestions({ items, onAdd }: { items: Item[]; onAdd: (item: Item) => void }) {
+  const pct = useDiscount();
   if (!items.length) return null;
   return (
     <div className="flex flex-col gap-2">
@@ -51,7 +53,7 @@ function Suggestions({ items, onAdd }: { items: Item[]; onAdd: (item: Item) => v
         {items.map(i => (
           <button key={i.id} onClick={() => onAdd(i)} className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-paper ps-2 pe-4 text-sm font-bold shadow-[0_0_0_2px_var(--color-line)] active:scale-95">
             <span className="grid size-7 place-items-center rounded-full bg-mustard"><Plus size={16} /></span>
-            {i.name.replace(/\s+/g, ' ')} <span className="num font-normal text-soft">{money(i.price)}</span>
+            {i.name.replace(/\s+/g, ' ')} <span className="num font-normal text-soft">{money(afterDiscount(i.price, pct))}</span>
           </button>
         ))}
       </div>
@@ -59,18 +61,19 @@ function Suggestions({ items, onAdd }: { items: Item[]; onAdd: (item: Item) => v
   );
 }
 
-function CartFooter({ cart, discount = 0, delivery, unavailable, onCheckout, suggestions, onSuggest }: Props) {
+function CartFooter({ cart, delivery, unavailable, onCheckout, suggestions, onSuggest }: Props) {
   const blocked = blockedBy(cart, unavailable);
-  const off = discountOf(cart.total, discount);
+  const pct = useDiscount();
+  const off = discountOf(cart.total, pct);
   return (
     <div className="flex flex-col gap-2">
       {onSuggest && <Suggestions items={suggestions ?? []} onAdd={onSuggest} />}
-      {off > 0 && <div className="flex justify-between gap-2 text-sm font-bold text-brand-deep"><span>خصم الأونلاين <span className="num">{pctText(discount)}</span></span><span className="num shrink-0" dir="ltr">-{money(off)}</span></div>}
+      {off > 0 && <div className="flex justify-between gap-2 text-sm font-bold text-brand-deep"><span>وفّرت مع خصم <span className="num">{pctText(pct)}</span></span><span className="num shrink-0">{money(off)}</span></div>}
       <div className="flex items-baseline justify-between">
         <span className="font-bold">المجموع</span>
         <span className="num text-xl font-bold">{off > 0 && <s className="me-2 text-sm font-normal text-soft">{money(cart.total)}</s>}{money(cart.total - off)} <span className="text-sm text-soft">د.أ</span></span>
       </div>
-      {delivery && <p className="text-sm text-soft">+ التوصيل حسب المنطقة، بيحكيلك ياه الفرع.</p>}
+      {delivery && <p className="text-sm text-soft">+ التوصيل حسب المنطقة، بيحكيلك ياه الفرع.{pct > 0 ? ' الخصم ما بيشمل التوصيل.' : ''}</p>}
       {blocked && <p className="text-sm font-semibold text-brand-deep" role="alert">شيل الأصناف اللي خلصت عشان تكمل.</p>}
       <Button size="lg" className="w-full" disabled={blocked} onClick={onCheckout}>كمّل الطلب</Button>
     </div>

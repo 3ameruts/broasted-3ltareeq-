@@ -4,6 +4,7 @@ import type { Category, Item } from '../../lib/types';
 import type { CartOption } from '../cart';
 import type { Spice } from '../spice';
 import { imgUrl, money } from '../data';
+import { afterDiscount, useDiscount } from '../discount';
 import { Sheet } from '../ui/drawer';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/field';
@@ -20,6 +21,7 @@ export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd,
   onClose: () => void; onAdd: (qty: number, options: CartOption[], note: string, spice?: Spice, hot?: number, toys?: Toys) => void; askSpice?: boolean; fixedSpice?: 'regular' | 'hot' | null;
   split?: { pieces: number; step: number } | null;
 }) {
+  const pct = useDiscount();
   const [qty, setQty] = useState(1);
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState('');
@@ -51,7 +53,7 @@ export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd,
             if (toy && boys === null) { setNeedToy(true); document.getElementById('toy-choice')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
             onAdd(qty, options, note, askSpice ? spice! : undefined, askSpice && spice === 'mixed' ? hot : undefined, toy && boys !== null ? { boy: boys, girl: qty - boys } : undefined);
           }}>
-            <span>أضف للسلة</span><span className="num">{money(unit * qty)}</span>
+            <span>أضف للسلة</span><span className="num">{money(afterDiscount(unit * qty, pct))}</span>
           </Button>
         </div>
       )}>
@@ -63,7 +65,7 @@ export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd,
             </div>
           )}
           <div>
-            <p className="num text-2xl font-bold text-brand-deep">{money(item.price)} <span className="text-base text-soft">د.أ</span></p>
+            <p className="text-2xl font-bold text-brand-deep"><span className="num">{money(afterDiscount(item.price, pct))}</span> <span className="text-base text-soft">د.أ</span>{pct > 0 && <s className="ms-2 inline-block text-base font-normal text-soft"><span className="num">{money(item.price)}</span></s>}</p>
             {item.contents && <p className="mt-1 leading-relaxed text-soft">{item.contents}</p>}
           </div>
 
@@ -94,7 +96,7 @@ export function ItemSheet({ item, category, addons, unavailable, onClose, onAdd,
             </OptionGroup>
           )}
           {addons.sauces.length > 0 && (
-            <OptionGroup title="صوصات" hint={`كل صوص بـ ${money(addons.sauces[0].price)} د.أ`}>
+            <OptionGroup title="صوصات" hint={`كل صوص بـ ${money(afterDiscount(addons.sauces[0].price, pct))} د.أ`}>
               {addons.sauces.map(s => <OptionRow key={s.id} item={s} on={!!picked[s.id]} disabled={unavailable(s.id)} onToggle={() => toggle(s.id)} />)}
             </OptionGroup>
           )}
@@ -121,6 +123,7 @@ function OptionGroup({ title, hint, children }: { title: string; hint?: string; 
 }
 
 function OptionRow({ item, on, disabled, onToggle }: { item: Item; on: boolean; disabled: boolean; onToggle: () => void }) {
+  const pct = useDiscount();
   return (
     <button role="checkbox" aria-checked={on} disabled={disabled} onClick={onToggle}
       className={cn('flex min-h-13 items-center gap-3 rounded-2xl border-2 bg-white px-4 text-start transition-colors active:scale-[0.99] disabled:opacity-45',
@@ -129,7 +132,7 @@ function OptionRow({ item, on, disabled, onToggle }: { item: Item; on: boolean; 
         {on && <Check size={16} strokeWidth={3} />}
       </span>
       <span className="flex-1 font-semibold">{item.name}</span>
-      <span className="text-sm text-soft">{disabled ? 'خلص' : <>+<span className="num">{money(item.price)}</span></>}</span>
+      <span className="text-sm text-soft">{disabled ? 'خلص' : <>+<span className="num">{money(afterDiscount(item.price, pct))}</span></>}</span>
     </button>
   );
 }

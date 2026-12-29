@@ -4,7 +4,7 @@ import { ShoppingBag } from 'lucide-react';
 import type { Category, Item } from '../lib/types';
 import { useCart, usePersisted } from './cart';
 import { addonsFor, branchPaused, hourLabel, hoursOpen, imgUrl, isUnavailable, FINAL_STATUSES, getOrder, lastOrder, latestOrder, loadStore, markOrderDone, orderFor, money, reloadAvailability, reloadBranches, watchStore, type Store } from './data';
-import { discountOf, discountPct, lastDay, pctText } from './discount';
+import { DiscountContext, discountOf, discountPct, lastDay, pctText } from './discount';
 import { AccountPill, AccountSheet, PointsCard } from './screens/Account';
 import { OPEN_ACCOUNT, openAccount } from './account';
 import { fixedSpice, splitFor } from './spice';
@@ -180,7 +180,7 @@ export default function OrderApp() {
           {pct > 0 && (
             <p className="mx-4 mt-3 flex flex-wrap items-center justify-center gap-x-2 rounded-2xl bg-mustard px-4 py-3 text-center font-bold text-ink lg:mx-0">
               <span className="font-display text-xl">خصم <span className="num">{pctText(pct)}</span> على جميع الأصناف</span>
-              <span className="text-sm">لنهاية يوم {lastDay(s)}، وبيتم حسابه بالسلة</span>
+              <span className="text-sm">لنهاية يوم {lastDay(s)}. التوصيل مش مشمول</span>
             </p>
           )}
           <div className="px-4 pt-3 lg:px-0"><RecentOrderBar onOpen={token => go({ name: 'track', token })} onRepeat={setReorder} /><PointsCard loyalty={!!s.loyalty_enabled} rate={Number(s.loyalty_rate ?? 1)} onOpen={openAccount} />{lastOrder() && <InstallPrompt className="mb-4" />}</div>
@@ -189,7 +189,7 @@ export default function OrderApp() {
           <Menu categories={categories} unavailable={unavailable} onOpen={openItem} onQuickAdd={quickAdd} best={store.best} />
         </div>
         <div className="hidden pt-4 lg:block">
-          <CartPanel cart={cart} discount={pct} delivery={mode === 'delivery'} unavailable={unavailable} suggestions={suggestions} onSuggest={addSuggestion}
+          <CartPanel cart={cart} delivery={mode === 'delivery'} unavailable={unavailable} suggestions={suggestions} onSuggest={addSuggestion}
             onCheckout={() => { if (!canOrder) return toast(closedNote); go({ name: 'checkout' }); }} />
         </div>
       </div>
@@ -219,7 +219,7 @@ export default function OrderApp() {
           toast.success(`تمت إضافة ${sheet.item.name}`, { duration: 1500 });
           setSheet(null);
         }} />
-      <CartSheet open={cartOpen} onOpenChange={setCartOpen} cart={cart} discount={pct} delivery={mode === 'delivery'} unavailable={unavailable} suggestions={suggestions} onSuggest={addSuggestion}
+      <CartSheet open={cartOpen} onOpenChange={setCartOpen} cart={cart} delivery={mode === 'delivery'} unavailable={unavailable} suggestions={suggestions} onSuggest={addSuggestion}
         onCheckout={() => { if (!canOrder) return toast(closedNote); setCartOpen(false); go({ name: 'checkout' }); }} />
       <Sheet open={pickerOpen} onOpenChange={setPickerOpen} title="الفرع وطريقة الاستلام">
         <BranchPicker branches={store.branches} places={store.content.branches} branchId={branchId} mode={mode}
@@ -234,6 +234,7 @@ function Shell({ children, header, wide, store }: { children: React.ReactNode; h
   useEffect(() => { const on = () => setAccount(true); addEventListener(OPEN_ACCOUNT, on); return () => removeEventListener(OPEN_ACCOUNT, on); }, []);
   const images = useMemo(() => new Map(store?.content.categories.flatMap(c => c.items.map(i => [i.id, imgUrl(i.image || c.image)] as const)) ?? []), [store]);
   return (
+    <DiscountContext.Provider value={store ? discountPct(store.settings) : 0}>
     <div className="min-h-dvh">
       <header className="bg-brand px-4 pt-[max(12px,env(safe-area-inset-top))] pb-3 lg:px-6">
         <div className={cn('mx-auto flex items-center justify-between gap-3', wide ? 'max-w-6xl' : 'max-w-lg lg:max-w-5xl')}>
@@ -249,6 +250,7 @@ function Shell({ children, header, wide, store }: { children: React.ReactNode; h
       <main className={cn('mx-auto', wide ? 'max-w-lg lg:max-w-6xl' : 'max-w-lg lg:max-w-5xl')}>{children}</main>
       <InfoLinks onPage={p => go({ name: 'info', page: p })} />
     </div>
+    </DiscountContext.Provider>
   );
 }
 

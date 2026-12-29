@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Plus, Search, X } from 'lucide-react';
 import type { Category, Item } from '../../lib/types';
 import { imgUrl, money } from '../data';
+import { afterDiscount, useDiscount } from '../discount';
 import { cn } from '../ui/cn';
 
 type Layout = 'photo' | 'list' | 'compact';
@@ -10,10 +11,14 @@ const layoutOf = (c: Category): Layout =>
   c.id === 'sides' || c.id === 'sauces' ? 'compact' : c.items.filter(i => i.image).length >= c.items.length * 0.7 ? 'photo' : 'list';
 const thumbOf = (c: Category) => imgUrl(c.image || c.items.find(i => i.image)?.image);
 
+// «جميع السندويشات بسعر 2.75 د.أ» follows the discount too
+const noteAfter = (note: string, pct: number) => (pct > 0 ? note.replace(/\d+(?:\.\d+)?(?=\s*(?:د\.أ|دينار))/g, n => money(afterDiscount(Number(n), pct))) : note);
+
 type Props = { categories: Category[]; unavailable: (id: string) => boolean; onOpen: (item: Item, cat: Category) => void; onQuickAdd: (item: Item, cat: Category) => void; best?: string[] };
 
 // Menu: search, sticky category tabs that follow the scroll, and item cards with a quick "+"
 export function Menu({ categories, unavailable, onOpen, onQuickAdd, best = [] }: Props) {
+  const pct = useDiscount();
   const [q, setQ] = useState('');
   const [active, setActive] = useState(categories[0]?.id);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -74,7 +79,7 @@ export function Menu({ categories, unavailable, onOpen, onQuickAdd, best = [] }:
           <section key={c.id} id={'cat-' + c.id} className="scroll-mt-36 px-4 pt-6 lg:px-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 className="font-display text-3xl leading-tight text-ink">{c.name}</h2>
-              {c.note && <p className="rounded-full bg-mustard px-3 py-1 text-sm font-bold">{c.note}</p>}
+              {c.note && <p className="rounded-full bg-mustard px-3 py-1 text-sm font-bold">{noteAfter(c.note, pct)}</p>}
             </div>
             <ul className={cn('mt-3 grid gap-3',
               layout === 'photo' ? 'grid-cols-2 sm:grid-cols-3' : layout === 'compact' ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2')}>
@@ -100,9 +105,16 @@ const AddButton = ({ item, cat, onQuickAdd, className }: Pick<CardProps, 'item' 
     <Plus size={22} strokeWidth={2.6} />
   </button>
 );
-const Price = ({ item, out }: { item: Item; out: boolean }) =>
-  out ? <span className="text-sm font-bold text-ink">غير متوفر حالياً</span>
-    : <span className="font-bold text-brand-deep"><span className="num">{money(item.price)}</span> <span className="text-sm text-soft">د.أ</span></span>;
+const Price = ({ item, out }: { item: Item; out: boolean }) => {
+  const pct = useDiscount();
+  if (out) return <span className="text-sm font-bold text-ink">غير متوفر حالياً</span>;
+  return (
+    <span className="font-bold text-brand-deep">
+      <span className="num">{money(afterDiscount(item.price, pct))}</span> <span className="text-sm text-soft">د.أ</span>
+      {pct > 0 && <s className="ms-2 inline-block text-sm font-normal text-soft"><span className="num">{money(item.price)}</span></s>}
+    </span>
+  );
+};
 const OpenArea = ({ item, cat, out, onOpen }: Pick<CardProps, 'item' | 'cat' | 'out' | 'onOpen'>) =>
   <button className="absolute inset-0 rounded-[inherit]" onClick={() => !out && onOpen(item, cat)} disabled={out} aria-label={`${item.name}، التفاصيل`} />;
 

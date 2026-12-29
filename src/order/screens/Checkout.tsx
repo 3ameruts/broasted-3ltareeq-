@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Banknote, Gift, History, LocateFixed, MapPin, Smartphone, Star } from 'lucide-react';
 import { spiceLabel, usePersisted, type Cart } from '../cart';
 import { createOrder, deliveryQuote, ERRORS, imgUrl, latestOrder, money, normPhone, rememberOrder, zoneFee, type OrderPayload, type Quote, type Settings, type Zone } from '../data';
-import { discountOf, discountPct, pctText } from '../discount';
+import { afterDiscount, discountOf, pctText, useDiscount } from '../discount';
 import { fmt, openAccount, pickReward, pickedReward, pts, refreshMe, useAccount } from '../account';
 import { fixedSpice } from '../spice';
 import type { Content } from '../../lib/types';
@@ -36,9 +36,9 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
   useEffect(() => { if (account) setC(p => ({ ...p, phone: p.phone || account.phone, name: p.name || account.name || '' })); }, [account?.phone]); // eslint-disable-line react-hooks/exhaustive-deps
   const samePhone = !!account && normPhone(c.phone) === account.phone;
   const loyalty = !!settings.loyalty_enabled && me?.enabled !== false;
-  const pct = discountPct(settings);
+  const pct = useDiscount();
   const off = discountOf(cart.total, pct);
-  const food = Math.round((cart.total - off) * 100) / 100;
+  const food = afterDiscount(cart.total, pct);
   const earn = loyalty ? Math.floor(Math.round(food * Number(settings.loyalty_rate ?? 1) * 100) / 100) : 0;
   const [rewardId, setRewardId] = useState<number | null>(pickedReward);
   const [rewardSpice, setRewardSpice] = useState<'regular' | 'hot'>('regular');
@@ -371,10 +371,10 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
         <ul className="flex flex-col gap-1 text-sm">
           {cart.lines.map(l => (
             <li key={l.key}>
-              <div className="flex justify-between gap-2"><span><span className="num">{l.qty}×</span> {l.name}{l.spice ? ` · ${spiceLabel(l)}` : ''}</span><span className="num shrink-0">{money(l.price * l.qty)}</span></div>
+              <div className="flex justify-between gap-2"><span><span className="num">{l.qty}×</span> {l.name}{l.spice ? ` · ${spiceLabel(l)}` : ''}</span><span className="num shrink-0">{money(afterDiscount(l.price * l.qty, pct))}</span></div>
               {l.options.map(o => (
                 <div key={o.id} className="flex justify-between gap-2 ps-5 text-soft">
-                  <span>+ {o.name}{o.qty > 1 ? ` ×${o.qty}` : ''}</span><span className="num shrink-0">{money(o.price * o.qty * l.qty)}</span>
+                  <span>+ {o.name}{o.qty > 1 ? ` ×${o.qty}` : ''}</span><span className="num shrink-0">{money(afterDiscount(o.price * o.qty * l.qty, pct))}</span>
                 </div>
               ))}
             </li>
@@ -385,7 +385,7 @@ export function Checkout({ cart, branchId, branchName, mode, onModeChange, onBac
             <span>🎁 {reward.title}{rewardAsks ? ` · ${(rewardFixed ?? rewardSpice) === 'hot' ? 'حار' : 'عادي'}` : ''}</span><span className="shrink-0">ببلاش</span>
           </div>
         )}
-        {off > 0 && <div className="mt-2"><div className="flex justify-between gap-2 text-sm font-bold text-brand-deep"><span>خصم الأونلاين <span className="num">{pctText(pct)}</span></span><span className="num shrink-0" dir="ltr">-{money(off)}</span></div></div>}
+        {off > 0 && <div className="mt-2"><div className="flex justify-between gap-2 text-sm font-bold text-brand-deep"><span>وفّرت مع خصم <span className="num">{pctText(pct)}</span></span><span className="num shrink-0">{money(off)}</span></div></div>}
         {fee !== null && (
           <div className="mt-3 flex justify-between gap-2 border-t border-line pt-3 text-sm">
             <span>التوصيل ({quoted ? <><span className="num">{quoted.km.toFixed(1)}</span> كم</> : zone?.name})</span><span className="num">{money(fee)}</span>

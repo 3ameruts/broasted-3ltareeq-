@@ -6,7 +6,12 @@ alter table public.order_settings add column if not exists discount_pct numeric(
 alter table public.order_settings add column if not exists discount_from date;
 alter table public.order_settings add column if not exists discount_to date;
 alter table public.orders add column if not exists discount_pct numeric(5, 2) not null default 0;
-alter table public.orders add column if not exists discount numeric(8, 2) not null default 0;   -- قيمة الخصم بالدينار
+alter table public.orders add column if not exists discount numeric(8, 3) not null default 0;   -- قيمة الخصم بالدينار
+
+-- ثلاث خانات بعد الفاصلة: 2.75 بعد خصم 10% هي 2.475 بالزبط
+drop trigger if exists orders_discount on public.orders;
+alter table public.orders alter column subtotal type numeric(9, 3);
+alter table public.orders alter column discount type numeric(8, 3);
 
 -- subtotal بيضل المبلغ اللي بيدفعه الزبون على الأكل (بعد الخصم)، فالكابتن والنقاط والمبيعات صح لحالهم.
 -- تعديل الطلب من الكول سنتر بيحسب الخصم من جديد بنفس نسبة الطلب، حتى لو خلص العرض.
@@ -19,12 +24,11 @@ begin
       and new.business_date between s.discount_from and s.discount_to;
     new.discount_pct := coalesce(new.discount_pct, 0);
   end if;
-  new.discount := round(new.subtotal * new.discount_pct / 100, 2);
+  new.discount := round(new.subtotal * new.discount_pct / 100, 3);
   new.subtotal := new.subtotal - new.discount;
   return new;
 end $$;
 revoke execute on function public.apply_discount() from public, anon, authenticated;
-drop trigger if exists orders_discount on public.orders;
 create trigger orders_discount before insert or update of subtotal on public.orders
   for each row execute function public.apply_discount();
 
