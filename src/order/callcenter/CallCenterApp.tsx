@@ -22,7 +22,7 @@ const key = import.meta.env.VITE_ORDERS_SUPABASE_KEY || 'sb_publishable_crkSQ5p2
 const sb = createClient(url, key, { auth: { persistSession: true, storageKey: 'broasted-cc-auth' } });
 
 type MenuInfo = { content: Content; sauce: string; cheese: string | null; cheeseCat: string; spice: string[]; split?: SplitRules };
-type CcOrder = Order & { delivered_by?: string | null; edited_by?: string | null; fee_set_by?: string | null; claimed_by: string | null; claimed_name: string | null; claimed_at: string | null; confirmed_name: string | null; confirmed_at: string | null; pos_ref: string | null };
+type CcOrder = Order & { cancelled_by?: string | null; courier_step?: string | null; delivered_by?: string | null; edited_by?: string | null; fee_set_by?: string | null; claimed_by: string | null; claimed_name: string | null; claimed_at: string | null; confirmed_name: string | null; confirmed_at: string | null; pos_ref: string | null };
 type Branch = { id: string; code: string; name: string; accepting: boolean; paused_until: string | null };
 type Unavail = { branch_id: string; item_id: string; until: string | null; updated_by: string | null };
 type Res = { ok: boolean; error?: string; name?: string; repeat?: boolean };
@@ -449,12 +449,15 @@ function posText(o: CcOrder, branchName: string) {
 
 const REASONS = ['ما ردّ على الاتصال', 'طلب وهمي', 'صنف خلص', 'خارج منطقة التوصيل', 'الفرع مضغوط'];
 
+// after the order is on the POS: any agent can cancel it, not only the one who confirmed it
+const CANCEL_REASONS = ['الزبون لغى الطلب', 'ما ردّ على الاتصال', 'طلب مكرر', 'صنف خلص', 'الفرع مضغوط', 'طلب وهمي'];
+
 const itemsKey = (o: CcOrder) => o.order_items.map(i => `${i.name}×${i.qty}`).sort().join('|');
 const STATUS: Record<CcOrder['status'], string> = { new: 'لسا جديد', accepted: 'تم التأكيد', ready: 'جاهز', delivered: 'تم الاستلام', rejected: 'تم الإلغاء', no_show: 'لم يتم الاستلام' };
 
 function OrderCard({ o, menu, rating, twins, userId, admin, branchName, tone, onChange }: { o: CcOrder; menu: MenuInfo | null; rating?: { stars: number; comment: string | null }; twins: CcOrder[]; userId: string; admin: boolean; branchName: string; tone: string; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
-  const [sheet, setSheet] = useState<null | 'reject' | 'cancel' | 'edit'>(null);
+  const [sheet, setSheet] = useState<null | 'reject' | 'cancel' | 'cancelConfirmed' | 'edit'>(null);
   const [pos, setPos] = useState('');
   const [bad, setBad] = useState(0);
   useEffect(() => { if (o.status === 'new') sb.rpc('phone_history', { p_order: o.id }).then(({ data }) => setBad((data as { bad: number } | null)?.bad ?? 0)); }, [o.id, o.status]);
@@ -590,11 +593,17 @@ function OrderCard({ o, menu, rating, twins, userId, admin, branchName, tone, on
       {['accepted', 'ready'].includes(o.status) && (
         <Button size="lg" className="bg-emerald-600 hover:bg-emerald-700" onClick={() => act(() => rpc('cc_mark_delivered', { p_order: o.id }), 'تم الاستلام ✓ الزبون بيقدر يطلب من جديد')} disabled={busy}><Check size={20} /> الزبون استلم</Button>
       )}
+      {['accepted', 'ready'].includes(o.status) && (
+        <Button variant="outline" className="text-brand-deep" onClick={() => setSheet('cancelConfirmed')} disabled={busy}><X size={18} /> إلغاء الطلب</Button>
+      )}
       {['ready', 'delivered'].includes(o.status) && <p className="text-sm font-bold text-emerald-700">✓ {o.status === 'ready' ? 'جاهز' : `تم الاستلام${o.delivered_by ? ` · ${o.delivered_by}` : ''}`}</p>}
-      {o.status === 'rejected' && <p className="text-sm font-bold text-brand-deep">تم الإلغاء{o.reject_reason ? `: ${o.reject_reason}` : ''}{o.confirmed_name ? ` · ${o.confirmed_name}` : ''}</p>}
+      {o.status === 'rejected' && <p className="text-sm font-bold text-brand-deep">تم الإلغاء{o.reject_reason ? `: ${o.reject_reason}` : ''}{o.cancelled_by ?? o.confirmed_name ? ` · ${o.cancelled_by ?? o.confirmed_name}` : ''}</p>}
       {o.status === 'no_show' && <p className="text-sm font-bold text-brand-deep">لم يتم الاستلام</p>}
 
       {menu && sheet === 'edit' && <EditOrder o={o} menu={menu} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); onChange(); }} />}
+      <RejectSheet open={sheet === 'cancelConfirmed'} onClose={() => setSheet(null)} title={`إلغاء الطلب #${o.number}؟`} button="آه، الغي الطلب" reasons={CANCEL_REASONS} busy={busy}
+        note={<>الطلب مؤكّد على POS {branchName}. <b>احذفه من الـ POS وخبّر الفرع</b>{o.courier_step ? <>، و<b>خبّرهم يلغوا التوصيلة عند الكابتن</b></> : null}. الزبون بيشوف إنه تم إلغاؤه مع السبب.</>}
+        onSubmit={async (reason, block) => { if (await act(() => rpc('cc_cancel', { p_order: o.id, p_reason: reason, p_block: block }), block ? 'تم إلغاء الطلب وحظر الرقم' : 'تم إلغاء الطلب')) setSheet(null); }} />
       <RejectSheet open={sheet === 'reject'} onClose={() => setSheet(null)}
         onSubmit={async (reason, block) => { if (await act(() => rpc('cc_cancel', { p_order: o.id, p_reason: reason, p_block: block }), block ? 'تم الرفض وحظر الرقم' : 'تم رفض الطلب')) setSheet(null); }} />
       <Sheet open={sheet === 'cancel'} onOpenChange={x => !x && setSheet(null)} title="الزبون لغى الطلب؟">
@@ -741,15 +750,16 @@ function FeeEditor({ o, onSave }: { o: CcOrder; onSave: (fee: number) => void })
   );
 }
 
-function RejectSheet({ open, onClose, onSubmit }: { open: boolean; onClose: () => void; onSubmit: (reason: string, block: boolean) => void }) {
-  const [reason, setReason] = useState(REASONS[0]);
+function RejectSheet({ open, onClose, onSubmit, title = 'رفض الطلب', button = 'ارفض الطلب', reasons = REASONS, note, busy }: { open: boolean; onClose: () => void; onSubmit: (reason: string, block: boolean) => void; title?: string; button?: string; reasons?: string[]; note?: React.ReactNode; busy?: boolean }) {
+  const [reason, setReason] = useState(reasons[0]);
   const [block, setBlock] = useState(false);
-  useEffect(() => { if (open) { setReason(REASONS[0]); setBlock(false); } }, [open]);
+  useEffect(() => { if (open) { setReason(reasons[0]); setBlock(false); } }, [open, reasons]);
   return (
-    <Sheet open={open} onOpenChange={x => !x && onClose()} title="رفض الطلب"
-      footer={<Button size="lg" className="w-full" onClick={() => onSubmit(reason, block)}>ارفض الطلب</Button>}>
+    <Sheet open={open} onOpenChange={x => !x && onClose()} title={title}
+      footer={<Button size="lg" className="w-full" onClick={() => onSubmit(reason, block)} disabled={busy}>{button}</Button>}>
+      {note && <p className="mb-3 rounded-2xl bg-mustard/30 px-3 py-2 text-sm">{note}</p>}
       <div className="flex flex-col gap-2 pb-2" role="radiogroup" aria-label="السبب">
-        {REASONS.map(r => (
+        {reasons.map(r => (
           <button key={r} role="radio" aria-checked={reason === r} onClick={() => { setReason(r); if (r === 'طلب وهمي') setBlock(true); }}
             className={cn('h-13 rounded-2xl border-2 bg-white px-4 text-start font-bold', reason === r ? 'border-brand-deep text-brand-deep' : 'border-line')}>{r}</button>
         ))}
